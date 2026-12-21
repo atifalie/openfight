@@ -1,0 +1,15 @@
+# Pulse Arena
+
+An offline Android playtest for Core Rush. Tap the glowing core during a 90-second round. Targets expire faster in each phase. Consecutive hits earn a scoring bonus. The game saves a personal best on the device.
+
+The prototype uses an Android Canvas and Android SDK with no third-party libraries. The Unity AR layer, shared positioning and multiplayer are later milestones.
+
+## Build
+
+Install Android SDK Platform 36, Android SDK Build Tools 36.0.0, and a JDK (17 or newer). Set JAVA_HOME and ANDROID_SDK_ROOT to their installed locations and run:
+
+```bash
+bash build.sh
+```
+
+The script writes a debug-signed APK at build/Pulse-Arena.apk. To build to another location, pass the destination APK path as the first argument.
