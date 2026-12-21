@@ -1,3 +1,11 @@
+# OpenFight
+
+[Download Android 0.2](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Game source, controls and build instructions](game/README.md)
+
+Five-sector drone campaign, endless survival, live-camera mode and local two-player laser tag. This test release supersedes the Pulse Tag 0.1 APK. The earlier Pulse Arena experiment is preserved below.
+
+---
+
 # Pulse Arena
 
 An offline Android playtest for Core Rush. Tap the glowing core during a 90-second round. Targets expire faster in each phase. Consecutive hits earn a scoring bonus. The game saves a personal best on the device.
