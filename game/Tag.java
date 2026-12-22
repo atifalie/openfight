@@ -54,14 +54,18 @@ public final class Tag {
 
   static boolean color(byte[] frame, int w, int h, int id) {
     int n = 0, pass = 0;
-    for (int y = h / 2 - h / 21; y < h / 2 + h / 21; y += 4)
-      for (int x = w / 2 - h / 21; x < w / 2 + h / 21; x += 4) {
+    int radius = Math.max(6, h / 46);
+    for (int y = h / 2 - radius; y < h / 2 + radius; y += 2)
+      for (int x = w / 2 - radius; x < w / 2 + radius; x += 2) {
         int uv = w * h + (y / 2) * w + (x & ~1);
         int v = (frame[uv] & 255) - 128,
             u = (frame[uv + 1] & 255) - 128,
             l = frame[y * w + x] & 255;
         n++;
-        if (l > 30 && l < 232 && (id == 0 ? v > 32 && v - u > 42 : u > 29 && u - v > 35)) pass++;
+        boolean match =
+            l > 30 && l < 232 && (id == 0 ? v > 32 && v - u > 42 : u > 29 && u - v > 35);
+        if (match) pass++;
+        else if (Math.abs(x - w / 2) <= 1 && Math.abs(y - h / 2) <= 1) return false;
       }
     return n > 0 && pass * 10 > n * 7;
   }

@@ -1,8 +1,8 @@
-# OpenFight · Android playtest 0.5
+# OpenFight · Android playtest 0.6
 
 [Install the APK](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Download the optional printable badges](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/pulse-tag/Badges.html)
 
-Android 8 or later, landscape. The test APK updates OpenFight 0.4, 0.3, 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
+Android 8 or later, landscape. The test APK updates OpenFight 0.5, 0.4, 0.3, 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
 
 ## Play
 
@@ -29,6 +29,8 @@ Only the two-player duel uses networking. Images are processed on device. TCP 37
 From this directory use JDK 21, Android SDK platform 36, build tools 36.0.0 and zip. Set JAVA_HOME and ANDROID_HOME. Run `bash test.sh` for deterministic JVM checks, then `bash build.sh` for `build/OpenFight.apk`. The script creates a local test keystore, excluded from Git. Locally built versions signed with another key require uninstalling the previous build, which clears local progress. For public release use a secure production signing workflow. Music and effects are included. Regenerate optionally with Python, NumPy and ffmpeg via `mkdir -p build && python3 score.py`.
 
 ## Renderer
+
+The 42,824-triangle carbine uses a four-material texture atlas for steel, leather, ripstop and canvas. The flash follows the muzzle through recoil and lean. A separate short marker appears at the recorded hit point. Shirt and range hits use a small central sample from the latest preview frame. There is no world-space impact tracking.
 
 The included carbine mesh uses 11 floats per vertex for position, normal, color, animated part ID and material. Regenerate with Python and NumPy via `python3 mesh.py`. The OpenGL ES renderer runs on its own thread and only queues the newest pose. The camera, targets, transparent weapon layer and touch controls are composited on the phone.
 

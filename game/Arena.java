@@ -731,7 +731,6 @@ public class Arena extends Activity implements SensorEventListener {
             public void onPreviewFrame(byte[] data, Camera c) {
               if (e != epoch || data == null) return;
               long t = now();
-              frame = t;
               count++;
               if (t - then >= 1000) {
                 fps = (int) (count * 1000L / (t - then));
@@ -747,6 +746,7 @@ public class Arena extends Activity implements SensorEventListener {
                                 : Tag.find(data, w, h, opponent, rotation))
                         ? t
                         : 0;
+              frame = t;
               c.addCallbackBuffer(data);
             }
           });
@@ -921,7 +921,7 @@ public class Arena extends Activity implements SensorEventListener {
       c.rotate((float) Math.sin(b.age * 3 + b.phase) * 6, x, y);
       bounds.set(x - 1.23f * r, y - .82f * r, x + 1.23f * r, y + .82f * r);
       if (droneArt != null) c.drawBitmap(droneArt, null, bounds, imagePaint);
-      if (b.flash > 0) ball(c, x, y, r * .22f, 0xcaffefb9);
+
       c.restore();
       if (b.hp < b.max || b.warning > .68f || b.kind == 3) {
         box(c, x - .48f * r, y - .76f * r, x + .48f * r, y - .76f * r + dp(3), 0x99111111);
@@ -980,8 +980,17 @@ public class Arena extends Activity implements SensorEventListener {
       return gyro || ads ? dy : 0;
     }
 
+    float impactX, impactY;
+
+    void markHit(long time) {
+      hit = time;
+      impactX = mode == 0 ? tx : .5f;
+      impactY = mode == 0 ? ty : .5f;
+    }
+
     boolean locked() {
-      return seen != 0 && now() - seen < 115;
+      long sample = frame;
+      return sample != 0 && seen == sample && now() - sample < 110;
     }
 
     void fire(long t) {
@@ -998,7 +1007,7 @@ public class Arena extends Activity implements SensorEventListener {
         shots++;
         fx(mode == 3 ? gun : 0);
         if (locked()) {
-          hit = t;
+          markHit(t);
           fx(5);
           if (mode == 3) me++;
           else if (mode == 1) point(true);
@@ -1011,7 +1020,7 @@ public class Arena extends Activity implements SensorEventListener {
       flash = t;
       shotAge = 0;
       fx(gun);
-      if (n >= 0) hit = t;
+      if (n >= 0) markHit(t);
       if (n > 0) {
         fx(3);
         burst = t;
@@ -1109,13 +1118,19 @@ public class Arena extends Activity implements SensorEventListener {
         }
         ball(c, x, y, dp(1), col);
       }
-      if (hit > 0 && t - hit < 145)
+      if (hit > 0 && t - hit < 168) {
+        float f = (t - hit) / 168f, hx = impactX * w, hy = impactY * h;
+        int alpha = (int) (255 * (1 - f * f));
+        float inner = dp(4) + dp(4) * f, outer = inner + dp(5);
+        c.save();
+        c.translate(hx, hy);
         for (int i = 0; i < 4; i++) {
-          c.save();
-          c.rotate(90 * i, x, y);
-          line(c, x + dp(7), y + dp(7), x + dp(13), y + dp(13), lime, dp(2));
-          c.restore();
+          line(c, inner, inner, outer, outer, (alpha / 2 << 24) | 0x100e09, dp(3));
+          line(c, inner, inner, outer, outer, (alpha << 24) | 0xfff3d4, Math.max(1, dp(1)));
+          c.rotate(90);
         }
+        c.restore();
+      }
       if (burst > 0 && t - burst < 520)
         txt(c, reward, bx * w, by * h - dp(17) - (t - burst) * .06f, 19, lime);
       float top = dp(28), bottom = h - dp(30);

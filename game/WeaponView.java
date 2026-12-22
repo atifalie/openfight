@@ -179,6 +179,22 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
       glGetProgramiv(program, GL_LINK_STATUS, n, 0);
       if (n[0] == 0) throw new IOException(glGetProgramInfoLog(program));
       glUseProgram(program);
+      byte[] pixels = asset("materials.png");
+      android.graphics.Bitmap atlas =
+          android.graphics.BitmapFactory.decodeByteArray(pixels, 0, pixels.length);
+      if (atlas == null) throw new IOException("Material texture");
+      glGenTextures(1, n, 0);
+      glActiveTexture(GL_TEXTURE0);
+      glBindTexture(GL_TEXTURE_2D, n[0]);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+      GLUtils.texImage2D(GL_TEXTURE_2D, 0, atlas, 0);
+      atlas.recycle();
+      glUniform1i(glGetUniformLocation(program, "atlas"), 0);
+      glEnable(GL_BLEND);
+      glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
       byte[] mesh = asset("carbine.mesh");
       count = mesh.length / 44;
       ByteBuffer data = ByteBuffer.allocateDirect(mesh.length).order(ByteOrder.nativeOrder());

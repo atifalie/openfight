@@ -55,7 +55,13 @@ class Test {
       for (int target = 0; target < 2; target++)
         if (Tag.color(image, 640, 480, target) != (target == id)) throw new AssertionError();
     }
-    System.out.println("6 color cases passed");
+    Arrays.fill(image, (byte) 110);
+    for (int y = 226; y < 254; y += 2)
+      for (int x = 306; x < 334; x += 2) image[640 * 480 + (y / 2) * 640 + x] = (byte) 202;
+    if (!Tag.color(image, 640, 480, 0)) throw new AssertionError("centered red patch");
+    image[640 * 480 + 120 * 640 + 320] = (byte) 110;
+    if (Tag.color(image, 640, 480, 0)) throw new AssertionError("empty center");
+    System.out.println("8 color cases passed");
     if (bad > 0 || good != n) throw new AssertionError();
   }
 }
