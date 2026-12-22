@@ -1,18 +1,20 @@
-# OpenFight · Android playtest 0.3
+# OpenFight · Android playtest 0.4
 
 [Install the APK](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Download the optional printable badges](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/pulse-tag/Badges.html)
 
-Android 8 or later, portrait. The test APK updates OpenFight 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
+Android 8 or later, landscape. The test APK updates OpenFight 0.3, 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
 
 ## Play
 
-Grant camera permission on launch to enter Live Range. Aim at a red or blue object and hold FIRE. The counter shows hits and shots. Tap **1v1 Duel** for Wi-Fi play or **Drones** for the camera campaign. Tap × for the hangar. If access was denied, enable Camera in Android app settings and tap Open Camera. The illustrated arena is optional in mission settings.
+Hold your phone horizontally. Toggle **AIM** with your left thumb, then hold **FIRE** on the right. Tap **RELOAD** or the ammunition count to reload early. The magazine also reloads automatically when empty. All three loadouts share a high-detail 2D rifle with different firing rates, sounds, recoil and ammunition. The sight provides a centered reticle without digital zoom.
+
+Grant camera permission on launch to enter Live Range. Aim at a red or blue object and hold FIRE. The counter shows hits and shots. Tap **1v1 Duel** for Wi-Fi play or **Drones** for the camera campaign. Tap × for the hangar. If access was denied, enable Camera in Android app settings and tap Open Camera. The training yard is optional in mission settings.
 
 - **Campaign** has five sectors. Clear two drone waves and beat the boss to advance. Later bosses move faster and call reinforcements. Finish Last Signal to complete the campaign.
 - **Survival** keeps adding waves until you run out of health. Best scores, unlocked sectors, kills, purchases and credits persist on this device. Each destroyed drone earns 10 credits. Leaving mid-round keeps kills and credits, but ends that run.
 - **Armory** has three weapons, damage and armor upgrades, touch or gyro aiming, effects and music settings. Hold a drone to track it by touch or aim the phone and hold FIRE with gyro. Tap the ammo counter to reload early. EMP freezes all enemies for 2.7 seconds and recharges in 12 seconds. The white pause control is at top left.
-- **View** swaps the illustrated orbital yard for a live rear-camera overlay. Stay in one place, clear of traffic and stairs. Gyro uses relative rotation and can drift. There is no spatial mapping, cover detection or tracking of people.
-- **Wi-Fi Duel** is a separate first-to-ten mode. Use the same version, target setting and trusted Wi-Fi network on both phones. Allow camera access. Host selects Host, guest selects Join and types the host’s private IPv4 address. No Internet server is required. Wear the corresponding badge or a plain bright red shirt for the host and blue for the guest. Center the opponent’s badge or shirt and tap when green. The same blaster rules apply to both players regardless of campaign upgrades.
+- **View** swaps the training yard for a live rear-camera overlay. Stay in one place, clear of traffic and stairs. Gyro uses relative rotation and can drift. There is no spatial mapping, cover detection or tracking of people.
+- **Wi-Fi Duel** is a separate first-to-ten mode. Use the same version, target setting and trusted Wi-Fi network on both phones. Allow camera access. Host selects Host, guest selects Join and types the host’s private IPv4 address. No Internet server is required. Wear the corresponding badge or a plain bright red shirt for the host and blue for the guest. Center the opponent’s badge or shirt and tap when green. The same weapon rules apply to both players regardless of campaign upgrades.
 
 ## Limitations
 
@@ -22,6 +24,8 @@ Only the two-player duel uses networking. Images are processed on device. TCP 37
 
 From this directory use JDK 21, Android SDK platform 36, build tools 36.0.0 and zip. Set JAVA_HOME and ANDROID_HOME. Run `bash test.sh` for deterministic JVM checks, then `bash build.sh` for `build/OpenFight.apk`. The script creates a local test keystore, excluded from Git. Locally built versions signed with another key require uninstalling the previous build, which clears local progress. For public release use a secure production signing workflow. Music and effects are included. Regenerate optionally with Python, NumPy and ffmpeg via `mkdir -p build && python3 score.py`.
 
-## Optional arena and hangar (simulated Android)
+## Training yard, red-dot sight and hangar (simulated Android)
 
-<img src="screens/home.png" width="280" alt="OpenFight hangar"> <img src="screens/game.png" width="280" alt="Orbital yard gameplay">
+<img src="screens/home.png" width="480" alt="OpenFight hangar"> <img src="screens/game.png" width="480" alt="Orbital yard gameplay">
+
+<img src="screens/aim.png" width="480" alt="Red-dot sight in training yard">

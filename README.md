@@ -1,8 +1,8 @@
 # OpenFight
 
-[Download Android 0.3](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Game source, controls and build instructions](game/README.md)
+[Download Android 0.4](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Game source, controls and build instructions](game/README.md)
 
-Open the app and allow the rear camera. Tap 1v1 Duel for local laser tag or Drones for solo camera play. This test release supersedes the Pulse Tag 0.1 APK. The earlier Pulse Arena experiment is preserved below.
+Hold the phone in landscape and allow the rear camera. Tap AIM for the red-dot sight and hold FIRE. Tap 1v1 Duel for local laser tag or Drones for solo camera play. This test release supersedes the Pulse Tag 0.1 APK. The earlier Pulse Arena experiment is preserved below.
 
 ---
 

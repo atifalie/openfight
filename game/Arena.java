@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class Arena extends Activity implements SensorEventListener {
-  final int lime = 0xffffa332, ink = 0xff09121c, ice = 0xff62e4ff;
+  final int lime = 0xffeab853, ink = 0xff141614, ice = 0xffe1dac9;
   Handler ui = new Handler(Looper.getMainLooper());
   ExecutorService tx = Executors.newSingleThreadExecutor();
   SensorManager sensors;
@@ -57,6 +57,7 @@ public class Arena extends Activity implements SensorEventListener {
     } catch (Exception ignored) {
     }
     getWindow().addFlags(128);
+    getWindow().getDecorView().setSystemUiVisibility(5894);
     home("");
     if (b == null || checkSelfPermission("android.permission.CAMERA") == 0) request(3);
   }
@@ -80,19 +81,19 @@ public class Arena extends Activity implements SensorEventListener {
     TextView v = label(s, 16, color == lime ? ink : Color.WHITE);
     v.setBackgroundColor(color);
     v.setGravity(17);
-    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(58));
-    p.topMargin = dp(12);
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(43));
+    p.topMargin = dp(5);
     v.setLayoutParams(p);
     v.setOnClickListener(x -> action.run());
   }
 
-  Bitmap cover, scene;
+  Bitmap rifle, droneArt, scene;
   int credits, power, shield;
   int stage, gun, unlocked;
   boolean infinite, ar, aim, sound, musicOn, shirt;
   Battle game;
   SoundPool pool;
-  int[] sounds = new int[8];
+  int[] sounds = new int[9];
   MediaPlayer music;
 
   Bitmap read(String s) {
@@ -107,7 +108,8 @@ public class Arena extends Activity implements SensorEventListener {
     credits = prefs.getInt("credits", 0);
     power = prefs.getInt("power", 0);
     shield = prefs.getInt("shield", 0);
-    cover = read("title.png");
+    rifle = read("rifle.png");
+    droneArt = read("drone.png");
     scene = read("yard.png");
     unlocked = prefs.getInt("level", 0);
     stage = unlocked;
@@ -119,7 +121,7 @@ public class Arena extends Activity implements SensorEventListener {
     shirt = true;
     pool = new SoundPool.Builder().setMaxStreams(10).build();
     try {
-      for (int i = 0; i < 8; i++)
+      for (int i = 0; i < 9; i++)
         try (android.content.res.AssetFileDescriptor f = getAssets().openFd("fx" + i + ".ogg")) {
           sounds[i] = pool.load(f, 1);
         }
@@ -169,8 +171,8 @@ public class Arena extends Activity implements SensorEventListener {
     layer.setBackgroundColor(ink);
     ImageView art = new ImageView(this);
     art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-    art.setImageBitmap(hero ? cover : scene);
-    art.setAlpha(hero ? 1f : .18f);
+    art.setImageBitmap(scene);
+    art.setAlpha(hero ? .84f : .23f);
     layer.addView(art);
     ScrollView scroll = new ScrollView(this);
     scroll.setFillViewport(true);
@@ -178,7 +180,15 @@ public class Arena extends Activity implements SensorEventListener {
     menu = new LinearLayout(this);
     menu.setOrientation(1);
     menu.setGravity(16);
-    menu.setPadding(dp(23), dp(30), dp(23), dp(32));
+    menu.setPadding(dp(24), dp(10), dp(24), dp(12));
+    if (hero) {
+      scroll.setBackgroundColor(0xc2101313);
+      scroll.setLayoutParams(
+          new FrameLayout.LayoutParams(
+              Math.min(dp(358), getResources().getDisplayMetrics().widthPixels / 2),
+              -1,
+              Gravity.LEFT));
+    }
     scroll.addView(menu);
     setContentView(layer);
   }
@@ -187,12 +197,12 @@ public class Arena extends Activity implements SensorEventListener {
     stopGame();
     mode = -1;
     page(true);
-    TextView brand = label("OPENFIGHT", 43, Color.WHITE);
+    TextView brand = label("OPENFIGHT", 30, Color.WHITE);
     brand.setTypeface(Typeface.create("sans-serif-black", 3));
     brand.setGravity(17);
     brand.setShadowLayer(9, 0, 3, ink);
     View space = new View(this);
-    menu.addView(space, new LinearLayout.LayoutParams(-1, dp(130), 1));
+    menu.addView(space, new LinearLayout.LayoutParams(-1, dp(0), 1));
     if (!msg.isEmpty()) {
       TextView m = label(msg, 16, Color.WHITE);
       m.setBackgroundColor(0xdc081624);
@@ -209,11 +219,11 @@ public class Arena extends Activity implements SensorEventListener {
             ice)
         .setShadowLayer(6, 0, 1, ink);
     button("OPEN CAMERA", lime, () -> request(3));
-    button("CAMERA DUEL   /   1v1", 0xe51a3545, this::duel);
-    button("CAMPAIGN", 0xe51a3545, () -> missions(false));
-    button("SURVIVAL", 0xe51a3545, () -> missions(true));
+    button("CAMERA DUEL   /   1v1", 0xde191d1e, this::duel);
+    button("CAMPAIGN", 0xde191d1e, () -> missions(false));
+    button("SURVIVAL", 0xde191d1e, () -> missions(true));
 
-    button("ARMORY   /   SETTINGS", 0xe51a3545, this::settings);
+    button("ARMORY   /   SETTINGS", 0xde191d1e, this::settings);
   }
 
   void missions(boolean endless) {
@@ -236,7 +246,7 @@ public class Arena extends Activity implements SensorEventListener {
                 + Battle.sectors[k]
                 + "    "
                 + (k > unlocked ? "LOCKED" : prefs.getInt("stage" + k, 0) + " pts"),
-            k == stage ? lime : 0xee203747,
+            k == stage ? lime : 0xe4262929,
             () -> {
               if (k <= unlocked) {
                 stage = k;
@@ -251,15 +261,15 @@ public class Arena extends Activity implements SensorEventListener {
         15,
         Color.WHITE);
     button(
-        ar ? "VIEW   /   LIVE CAMERA" : "VIEW   /   ORBITAL YARD",
-        0xff193849,
+        ar ? "VIEW   /   LIVE CAMERA" : "VIEW   /   TRAINING YARD",
+        0xe4262929,
         () -> {
           ar = !ar;
 
           missions(infinite);
         });
     button("DEPLOY   •   " + Battle.guns[gun], lime, this::startSolo);
-    button("BACK", 0xff193849, () -> home(""));
+    button("BACK", 0xe4262929, () -> home(""));
   }
 
   void startSolo() {
@@ -277,7 +287,7 @@ public class Arena extends Activity implements SensorEventListener {
       final int k = i;
       button(
           Battle.guns[k] + "    " + desc[k],
-          gun == k ? lime : 0xff193849,
+          gun == k ? lime : 0xe4262929,
           () -> {
             gun = k;
             prefs.edit().putInt("gun", gun).apply();
@@ -291,19 +301,19 @@ public class Arena extends Activity implements SensorEventListener {
             + power
             + "    /    "
             + (power >= 3 ? "MAX" : "Upgrade  " + ((power + 1) * 100) + " CR"),
-        0xff193849,
+        0xe4262929,
         () -> upgrade(true));
     button(
         "Armor +"
             + (shield * 10)
             + "    /    "
             + (shield >= 3 ? "MAX" : "Upgrade  " + ((shield + 1) * 75) + " CR"),
-        0xff193849,
+        0xe4262929,
         () -> upgrade(false));
     label("CONTROLS & AUDIO", 16, ice);
     button(
         "AIM    /    " + (aim ? "GYROSCOPE" : "TOUCH"),
-        0xff193849,
+        0xe4262929,
         () -> {
           aim = !aim;
           prefs.edit().putBoolean("cameraAim", aim).apply();
@@ -311,7 +321,7 @@ public class Arena extends Activity implements SensorEventListener {
         });
     button(
         "SOUND    /    " + (sound ? "ON" : "OFF"),
-        0xff193849,
+        0xe4262929,
         () -> {
           sound = !sound;
           prefs.edit().putBoolean("sound", sound).apply();
@@ -320,7 +330,7 @@ public class Arena extends Activity implements SensorEventListener {
         });
     button(
         "MUSIC    /    " + (musicOn ? "ON" : "OFF"),
-        0xff193849,
+        0xe4262929,
         () -> {
           musicOn = !musicOn;
           prefs.edit().putBoolean("music", musicOn).apply();
@@ -359,7 +369,7 @@ public class Arena extends Activity implements SensorEventListener {
         Color.WHITE);
     button(
         shirt ? "TARGET   /   SHIRT COLOR" : "TARGET   /   PRINTED BADGE",
-        0xff193849,
+        0xe4262929,
         () -> {
           shirt = !shirt;
           duel();
@@ -378,8 +388,8 @@ public class Arena extends Activity implements SensorEventListener {
         15,
         Color.WHITE);
     button("HOST   /   " + (shirt ? "RED" : "A"), lime, () -> request(1));
-    button("JOIN   /   " + (shirt ? "BLUE" : "B"), 0xff193849, () -> request(2));
-    button("BACK", 0xff193849, () -> home(""));
+    button("JOIN   /   " + (shirt ? "BLUE" : "B"), 0xe4262929, () -> request(2));
+    button("BACK", 0xe4262929, () -> home(""));
   }
 
   void results() {
@@ -424,8 +434,8 @@ public class Arena extends Activity implements SensorEventListener {
                   stage++;
                   startSolo();
                 });
-          button("REPLAY", 0xff193849, this::startSolo);
-          button("HANGAR", 0xff193849, () -> home(""));
+          button("REPLAY", 0xe4262929, this::startSolo);
+          button("HANGAR", 0xe4262929, () -> home(""));
         });
   }
 
@@ -609,7 +619,7 @@ public class Arena extends Activity implements SensorEventListener {
     seen = frame = last = hit = flash = stamp = remote = 0;
     start = now();
     dx = dy = 0;
-    game = new Battle(infinite ? 0 : stage, gun, infinite, start);
+    game = new Battle(infinite ? 0 : stage, mode == 1 || mode == 2 ? 0 : gun, infinite, start);
     game.power = power;
     game.shield = shield;
     game.health += shield * 10;
@@ -672,13 +682,16 @@ public class Arena extends Activity implements SensorEventListener {
       if (p.getSupportedFocusModes().contains("continuous-video"))
         p.setFocusMode("continuous-video");
       cam.setParameters(p);
-      cam.setDisplayOrientation(info.orientation);
+      final int rotation =
+          (info.orientation - getWindowManager().getDefaultDisplay().getRotation() * 90 + 360)
+              % 360;
+      cam.setDisplayOrientation(rotation);
       cam.setPreviewDisplay(holder);
       ui.post(
           () -> {
             if (e != epoch) return;
             float scale = Math.max(root.getWidth() / (float) h, root.getHeight() / (float) w);
-            if (info.orientation % 180 == 0) {
+            if (rotation % 180 == 0) {
               float z = Math.max(root.getWidth() / (float) w, root.getHeight() / (float) h);
               root.getChildAt(0)
                   .setLayoutParams(
@@ -715,7 +728,7 @@ public class Arena extends Activity implements SensorEventListener {
                             ? (Tag.color(data, w, h, 0) || Tag.color(data, w, h, 1))
                             : shirt
                                 ? Tag.color(data, w, h, opponent)
-                                : Tag.find(data, w, h, opponent, info.orientation))
+                                : Tag.find(data, w, h, opponent, rotation))
                         ? t
                         : 0;
               c.addCallbackBuffer(data);
@@ -792,10 +805,12 @@ public class Arena extends Activity implements SensorEventListener {
     }
     if (stamp != 0) {
       float dt = Math.min(.05f, (ev.timestamp - stamp) * 1e-9f);
-      dx += ev.values[1] * dt;
-      dy += ev.values[0] * dt * .65f;
+      int rot = getWindowManager().getDefaultDisplay().getRotation();
+      float gx = ev.values[0], gy = ev.values[1];
+      dx += (rot == 1 ? gx : rot == 3 ? -gx : rot == 2 ? -gy : gy) * dt * .84f;
+      dy += (rot == 1 ? -gy : rot == 3 ? gy : rot == 2 ? -gx : gx) * dt * 1.38f;
       dx = Math.max(-.6f, Math.min(.6f, dx));
-      dy = Math.max(-.4f, Math.min(.4f, dy));
+      dy = Math.max(-.58f, Math.min(.58f, dy));
     }
     stamp = ev.timestamp;
   }
@@ -864,106 +879,110 @@ public class Arena extends Activity implements SensorEventListener {
       c.drawLine(x, y, u, v, p);
     }
 
+    boolean ads;
+    int finger = -1;
+    final Paint imagePaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+    final RectF bounds = new RectF();
+
     void drone(Canvas c, Battle.Bot b, float x, float y, float r) {
       c.save();
-      c.translate(x, y);
-      c.scale(r / 100, r / 100);
-      c.rotate((float) Math.sin(b.age * 3 + b.phase) * 8);
-      int armor =
-          b.flash > 0
-              ? white
-              : b.kind == 0 ? lime : b.kind == 1 ? ice : b.kind == 2 ? 0xffdadde2 : 0xffe74732;
-      for (int side = -1; side <= 1; side += 2) {
-        c.save();
-        c.scale(side, 1);
-        poly(c, navy, 20, -31, 123, -70, 98, 21, 45, 45);
-        poly(c, armor, 40, -30, 116, -61, 100, -19, 45, 1);
-        ball(c, 76, 0, 31, navy);
-        ball(c, 76, 0, 24, 0xff426176);
-        c.save();
-        c.translate(76, 0);
-        c.rotate(b.age * 480);
-        for (int k = 0; k < 5; k++) {
-          c.rotate(72);
-          line(c, 0, 0, 18, 5, navy, 8);
-        }
-        c.restore();
-        ball(c, 76, 0, 7, ice);
-        if (b.kind >= 2) {
-          poly(c, navy, 44, 15, 110, 33, 77, 68, 43, 56);
-          line(c, 54, 34, 86, 43, armor, 9);
-        }
-        if (b.kind == 3) {
-          poly(c, navy, 15, -35, 52, -106, 69, -33);
-          poly(c, armor, 30, -47, 49, -86, 54, -41);
-        }
-        c.restore();
-      }
-      poly(c, navy, -65, -24, -36, -61, 36, -61, 65, -24, 46, 36, 0, 84, -46, 36);
-      poly(c, armor, -58, -26, -31, -54, 31, -54, 58, -26, 39, 26, 0, 74, -39, 26);
-      poly(c, 0xff364659, -49, -19, 0, -42, 49, -19, 33, 28, 0, 51, -33, 28);
-      ball(c, 0, 0, 35, navy);
-      ball(c, 0, 0, 25, game.stun > 0 ? ice : red);
-      ball(c, -3, -2, 13, white);
-      if (b.warning > .70f && game.stun <= 0) ring(c, 0, 0, 95, red, 6);
+      c.rotate((float) Math.sin(b.age * 3 + b.phase) * 6, x, y);
+      bounds.set(x - 1.23f * r, y - .82f * r, x + 1.23f * r, y + .82f * r);
+      if (droneArt != null) c.drawBitmap(droneArt, null, bounds, imagePaint);
+      if (b.flash > 0) ball(c, x, y, r * .22f, 0xcaffefb9);
       c.restore();
-      box(c, x - r * .65f, y - r * 1.03f, x + r * .65f, y - r * .93f, navy);
-      box(
-          c,
-          x - r * .65f,
-          y - r * 1.03f,
-          x - r * .65f + 1.3f * r * b.hp / b.max,
-          y - r * .93f,
-          b.warning > .7f ? red : ice);
+      if (b.hp < b.max || b.warning > .68f || b.kind == 3) {
+        box(c, x - .48f * r, y - .76f * r, x + .48f * r, y - .76f * r + dp(3), 0x99111111);
+        box(
+            c,
+            x - .48f * r,
+            y - .76f * r,
+            x - .48f * r + .96f * r * b.hp / b.max,
+            y - .76f * r + dp(2),
+            game.stun > 0 ? ice : b.warning > .68 ? red : lime);
+      }
+    }
+
+    void optic(Canvas c, float w, float h, float kick) {
+      if (rifle == null) return;
+      c.save();
+      c.translate(w * .5f, h * (.5f - .022f * kick));
+      float scale = h / 190f;
+      c.scale(scale, scale);
+      c.translate(-363, -53);
+      path.rewind();
+      path.moveTo(310, 0);
+      path.lineTo(421, 0);
+      path.lineTo(440, 87);
+      path.lineTo(440, 111);
+      path.lineTo(483, 175);
+      path.lineTo(270, 175);
+      path.lineTo(309, 107);
+      path.lineTo(309, 27);
+      path.close();
+      c.clipPath(path);
+      path.rewind();
+      path.addRoundRect(324, 25, 402, 81, 10, 10, Path.Direction.CW);
+      c.clipOutPath(path);
+      bounds.set(0, 0, 560, 373.333f);
+      c.drawBitmap(rifle, null, bounds, imagePaint);
+      c.restore();
+      fill(0x171e687c);
+      c.drawRoundRect(
+          w * .5f - 39 * scale,
+          h * (.5f - .022f * kick) - 28 * scale,
+          w * .5f + 39 * scale,
+          h * (.5f - .022f * kick) + 28 * scale,
+          10 * scale,
+          10 * scale,
+          p);
     }
 
     void weapon(Canvas c, float w, float h, long t) {
-      int k = mode == 0 || mode == 3 ? gun : 0;
-      float rec = Math.max(0, 1 - (t - flash) / 130f),
-          down =
-              game.reload > 0 ? (float) Math.sin(Math.PI * game.reload * 1000 / Battle.load[k]) : 0;
+      float age = flash == 0 ? 999 : t - flash;
+      float kick = (float) Math.exp(-age / 58f) * (game.gun == 2 ? 1.5f : game.gun == 1 ? .7f : 1);
+      float load =
+          game.reload > 0
+              ? (float) Math.sin(Math.PI * Math.min(1, game.reload * 1000 / Battle.load[game.gun]))
+              : 0;
+      if (ads && game.reload <= 0) {
+        optic(c, w, h, kick);
+        return;
+      }
+      float size = Math.max(w * .56f, h * .79f), high = size * 2 / 3;
+      float left =
+          w * .5f - size * .102f + h * .005f * (float) Math.sin(t * .0028) + kick * h * .02f;
+      float top =
+          h * .537f + h * .004f * (float) Math.cos(t * .0036) - kick * h * .035f + load * h * .32f;
       c.save();
-      c.translate(w * .5f, h * .64f + rec * dp(12) + down * h * .19f);
-      c.scale(w / 400, w / 400);
-      c.rotate(-down * 23);
-      int armor = k == 0 ? lime : k == 1 ? ice : 0xffff5944;
-      if (rec > .44f) {
-        poly(c, 0xcaff9210, -21, 9, -43, -47, -8, -34, 0, -100, 14, -32, 51, -52, 25, 11);
-        ball(c, 0, -16, 14, white);
+      c.rotate(kick * 2.1f - load * 18, w * .8f, h);
+      if (age < 52) {
+        float x = left + size * .113f, y = top + high * .15f;
+        for (int i = 0; i < 9; i++) {
+          float a = (i * 2.4f + flash % 20), len = h * (.04f + .047f * (i % 3));
+          line(
+              c,
+              x,
+              y,
+              x + (float) Math.cos(a) * len,
+              y + (float) Math.sin(a) * len,
+              0xb6ffad38,
+              h * .009f);
+        }
+        ball(c, x, y, h * .042f, 0xbfffaf44);
+        ball(c, x, y, h * .021f, 0xfffffbe4);
       }
-      if (k == 2) {
-        box(c, -32, 0, 0, 83, navy);
-        box(c, 3, 0, 34, 83, navy);
-        box(c, -30, 3, 32, 11, armor);
-      } else {
-        box(c, -15, 0, 15, 54, navy);
-        box(c, -15, 6, 15, 12, armor);
-      }
-      poly(c, navy, -20, 28, 24, 28, 190, 282, 155, 460, 13, 353, -41, 115);
-      poly(c, 0xff5e7681, -12, 33, 15, 33, 109, 175, 14, 196, -31, 105);
-      poly(c, 0xff1d3342, -21, 48, 4, 48, 24, 148, -22, 119);
-      poly(c, armor, 21, 44, 56, 78, 178, 254, 123, 279, 47, 132);
-      poly(c, 0xff304957, -23, 118, 35, 137, 141, 311, 68, 303);
-      for (int i = 0; i < 5; i++)
-        line(c, 53 + i * 12, 102 + i * 16, 69 + i * 12, 99 + i * 16, navy, 6);
-      box(c, -19, 27, 22, 67, navy);
-      box(c, -14, 31, 17, 51, 0xff287b89);
-      box(c, -10, 37, 13, 44, ice);
-      if (k == 1) {
-        box(c, -45, 65, -26, 126, navy);
-        box(c, -42, 73, -33, 116, armor);
-      }
-      box(c, -5, 100, 44, 127, navy);
-      txt(c, mode == 0 ? "" + game.ammo : "∞", 19, 121, 14, ice);
+      bounds.set(left, top, left + size, top + high);
+      if (rifle != null) c.drawBitmap(rifle, null, bounds, imagePaint);
       c.restore();
     }
 
     float ox() {
-      return gyro ? dx : 0;
+      return gyro || ads ? dx : 0;
     }
 
     float oy() {
-      return gyro ? dy : 0;
+      return gyro || ads ? dy : 0;
     }
 
     boolean locked() {
@@ -974,6 +993,12 @@ public class Arena extends Activity implements SensorEventListener {
       if (mode != 0) {
         if (frame == 0 || t - last < (mode == 3 ? Battle.delay[gun] : 400) || t - frame > 800)
           return;
+        if (game.reload > 0 || game.ammo <= 0) return;
+        game.ammo--;
+        if (game.ammo == 0) {
+          game.reload();
+          fx(8);
+        }
         last = flash = t;
         shots++;
         fx(mode == 3 ? gun : 0);
@@ -1004,13 +1029,18 @@ public class Arena extends Activity implements SensorEventListener {
             .putInt("total", prefs.getInt("total", 0) + 1)
             .apply();
       }
-      if (game.reload > 0) fx(5);
+      if (game.reload > 0) fx(8);
     }
 
-    void control(Canvas c, float x, float y, float r, String s, int color) {
-      ball(c, x, y, r, 0xdf071520);
-      ring(c, x, y, r, color, 2);
-      txt(c, s, x, y + dp(5), 13, color);
+    void key(Canvas c, float x, float y, float r, String name, boolean active) {
+      ball(c, x, y, r, active ? 0xcef0bb59 : 0x920b0e0f);
+      ring(c, x, y, r, active ? lime : 0xc8ffffff, 1);
+      txt(c, name, x, y + dp(5), 14, active ? 0xff161613 : white);
+    }
+
+    void small(Canvas c, String name, float x, float y, float width) {
+      box(c, x - width * .5f, y - dp(17), x + width * .5f, y + dp(17), 0xc2141718);
+      txt(c, name, x, y + dp(5), 13, white);
     }
 
     protected void onDraw(Canvas c) {
@@ -1018,198 +1048,180 @@ public class Arena extends Activity implements SensorEventListener {
       long t = now();
       float dt = old == 0 ? 0 : Math.min(.05f, (t - old) * .001f);
       old = t;
-      boolean solo = mode == 0;
-      if (solo && !ar && scene != null) {
+      boolean solo = mode == 0, range = mode == 3, live = !solo || ar;
+      boolean ready = !live || (frame > 0 && t - frame < 950);
+      if (!live && scene != null) {
         float z = Math.max(w / scene.getWidth(), h / scene.getHeight());
-        int ww = (int) (z * scene.getWidth()), hh = (int) (z * scene.getHeight());
-        dst.set((int) (w - ww) / 2, (int) (h - hh) / 2, (int) (w + ww) / 2, (int) (h + hh) / 2);
-        c.drawBitmap(scene, null, dst, null);
+        float ww = z * scene.getWidth(), hh = z * scene.getHeight();
+        bounds.set(u - ww / 2, v - hh / 2, u + ww / 2, v + hh / 2);
+        c.drawBitmap(scene, null, bounds, imagePaint);
       }
-      if (solo && playing && !pause && (!ar || (frame > 0 && t - frame < 950))) {
-        int hp = game.health;
-        game.tick(dt);
-        if (game.health < hp) {
-          fx(7);
-          damageAt = t;
-        }
-        if (game.win || game.lost) {
-          results();
-          return;
+      if (playing && !pause && ready) {
+        if (solo) {
+          int hp = game.health;
+          game.tick(dt);
+          if (game.health < hp) {
+            fx(7);
+            damageAt = t;
+          }
+          if (game.win || game.lost) {
+            results();
+            return;
+          }
+        } else if (game.reload > 0) {
+          game.reload -= dt;
+          if (game.reload <= 0) game.ammo = Battle.mag[game.gun];
         }
         if (held) fire(t);
       }
       if (solo) {
-        if (!ar)
-          c.drawColor(new int[] {0, 0x3538160c, 0x46311a64, 0x55a12c05, 0x66061136}[game.level]);
-        if (game.stun > 0) c.drawColor(0x5035eaff);
-        if (game.pain > 0) c.drawColor(0x50ff3520);
+        if (game.stun > 0) c.drawColor(0x353b8d95);
+        if (game.pain > 0) c.drawColor(0x43b62d18);
         for (Battle.Bot b : game.bots)
           if (b.alive()) {
             float xx = (b.x + ox()) * w, yy = (b.y + oy()) * h;
             drone(c, b, xx, yy, b.r * w);
-            if (xx < 0 || xx > w || yy < 0 || yy > h * .78f)
+            if (xx < 0 || xx > w || yy < 0 || yy > h)
               ball(
                   c,
-                  Math.max(14, Math.min(w - 14, xx)),
-                  Math.max(dp(102), Math.min(h * .73f, yy)),
-                  dp(6),
+                  Math.max(dp(14), Math.min(w - dp(14), xx)),
+                  Math.max(dp(52), Math.min(h - dp(50), yy)),
+                  dp(5),
                   red);
           }
       }
-      if (mode == 3 && held) fire(t);
       weapon(c, w, h, t);
       float x = tx * w, y = ty * h;
-      if (t - flash < 94) {
-        line(c, u, h * .65f, x, y, 0xb3ff8c25, dp(5));
-        line(c, u, h * .65f, x, y, white, dp(2));
-      }
-      if (t - burst < 480) {
-        float f = (t - burst) / 480f;
-        for (int j = 0; j < 15; j++) {
-          float a = j * 2.4f;
-          ball(
-              c,
-              bx * w + (float) Math.cos(a) * f * dp(78),
-              by * h + (float) Math.sin(a) * f * dp(78),
-              dp(6) * (1 - f),
-              j % 2 == 0 ? lime : white);
-        }
-        txt(c, reward, bx * w, by * h - f * dp(80), 21, white);
-      }
-      int col = solo ? (t - hit < 120 ? lime : white) : locked() ? green : white;
-      ring(c, x, y, dp(17), navy, 4);
-      ring(c, x, y, dp(17), col, 2);
-      ball(c, x, y, dp(2), col);
-      if (t - hit < 130)
+      int col = !solo && locked() ? green : white;
+      if (ads) {
+        ball(c, x, y, dp(4), 0x78ff280a);
+        ball(c, x, y, dp(2), 0xffff3618);
+      } else {
+        float gap = dp(5) + Math.max(0, 1 - (t - flash) / 150f) * dp(5);
         for (int i = 0; i < 4; i++) {
           c.save();
           c.rotate(90 * i, x, y);
-          line(c, x + dp(10), y + dp(10), x + dp(19), y + dp(19), lime, dp(3));
+          line(c, x + gap, y, x + gap + dp(8), y, 0x99131311, dp(3));
+          line(c, x + gap, y, x + gap + dp(8), y, col, dp(1));
           c.restore();
         }
-      if (mode == 3) {
-        box(c, 0, 0, w, dp(106), 0xe3071520);
-        txt(c, "×", dp(28), dp(45), 24, white);
-        txt(c, "LIVE RANGE    " + me + " / " + shots, u, dp(42), 18, white);
-        txt(
-            c,
-            frame == 0 || t - frame > 950
-                ? "Starting rear camera…"
-                : locked() ? "LOCKED   •   " + fps + " FPS" : "Aim at a red or blue object",
-            u,
-            dp(71),
-            15,
-            col);
-        txt(c, "Stand still   •   Hold FIRE to shoot", u, dp(92), 13, ice);
-        float cy = h - dp(71), rad = Math.min(w * .10f, dp(40));
-        box(c, dp(12), cy - dp(29), w * .36f, cy + dp(29), lime);
-        txt(c, "1v1 DUEL", w * .18f + dp(6), cy + dp(5), 15, navy);
-        box(c, w * .38f, cy - dp(29), w * .66f, cy + dp(29), 0xe6071520);
-        txt(c, "DRONES", w * .52f, cy + dp(5), 14, white);
-        control(c, w * .84f, cy, rad * 1.2f, "FIRE", lime);
-        if (playing) postInvalidateOnAnimation();
-        return;
+        ball(c, x, y, dp(1), col);
       }
-      box(c, 0, 0, w, dp(89), 0xe3071520);
-      txt(c, solo ? "Ⅱ" : "×", dp(28), dp(45), 22, white);
-      txt(
-          c,
-          solo
-              ? "WAVE " + game.wave + (infinite ? "" : " / 3") + "      " + game.score + " PTS"
-              : "YOU  " + me + "    :    " + them + "  RIVAL",
-          u,
-          dp(38),
-          18,
-          white);
-      if (solo) {
-        box(c, w * .12f, dp(57), w * .66f, dp(67), 0xff394553);
-        box(
-            c,
-            w * .12f,
-            dp(57),
-            w * (.12f + .54f * game.health / (100 + shield * 10)),
-            dp(67),
-            game.health > 30 ? ice : red);
-        txt(c, game.health + " HP", w * .82f, dp(68), 14, white);
-        if (game.banner > 0) {
-          box(c, 0, h * .32f, w, h * .42f, 0xda081722);
-          txt(
-              c,
-              game.wave % 3 == 0 ? "BOSS INBOUND" : Battle.sectors[game.level].toUpperCase(),
-              u,
-              h * .38f,
-              23,
-              lime);
+      if (hit > 0 && t - hit < 145)
+        for (int i = 0; i < 4; i++) {
+          c.save();
+          c.rotate(90 * i, x, y);
+          line(c, x + dp(7), y + dp(7), x + dp(13), y + dp(13), lime, dp(2));
+          c.restore();
         }
-        if (game.combo > 1) txt(c, "×" + Math.min(5, game.combo) + " COMBO", u, dp(115), 17, lime);
-      } else
-        txt(
+      if (burst > 0 && t - burst < 520)
+        txt(c, reward, bx * w, by * h - dp(17) - (t - burst) * .06f, 19, lime);
+      float top = dp(28), bottom = h - dp(30);
+      small(c, solo ? "Ⅱ" : "×", dp(35), top, dp(41));
+      String title =
+          solo
+              ? "WAVE  " + game.wave + (infinite ? "" : " / 3") + "     " + game.score + " PTS"
+              : range
+                  ? "RANGE    " + me + " / " + shots
+                  : "YOU   " + me + "   :   " + them + "   RIVAL";
+      small(c, title, u, top, dp(180));
+      if (live) small(c, (fps > 0 ? fps + " FPS" : "CAM"), w - dp(58), top, dp(82));
+      if (!ready) small(c, "Starting rear camera…", u, v - dp(46), dp(191));
+      else if (!solo) {
+        String hint =
+            locked()
+                ? "LOCKED"
+                : range
+                    ? "Aim at red or blue"
+                    : "Target  " + (shirt ? (mode == 1 ? "BLUE" : "RED") : (mode == 1 ? "B" : "A"));
+        if (!ads || locked()) small(c, hint, u, dp(68), dp(155));
+      } else if (game.banner > 0)
+        small(
             c,
-            (locked()
-                    ? "LOCKED"
-                    : "AIM AT " + (shirt ? (mode == 1 ? "BLUE" : "RED") : (mode == 1 ? "B" : "A")))
-                + "   •   "
-                + fps
-                + " FPS",
+            game.wave % 3 == 0 ? "BOSS INBOUND" : Battle.sectors[game.level].toUpperCase(),
             u,
             dp(69),
-            15,
-            col);
-      float rad = Math.min(w * .097f, dp(40));
-      float cy = h - dp(71);
-      if (solo) {
-        control(c, w * .16f, cy, rad, game.emp > 0 ? (int) Math.ceil(game.emp) + "s" : "EMP", ice);
-        control(
-            c,
-            w * .5f,
-            cy,
-            rad,
-            game.reload > 0 ? "LOAD" : game.ammo + "/" + Battle.mag[gun],
-            white);
-        if (game.reload > 0)
-          box(
-              c,
-              w * .34f,
-              h - dp(125),
-              w * (.34f + .32f * (1 - game.reload * 1000 / Battle.load[gun])),
-              h - dp(120),
-              lime);
+            dp(174));
+      if (range) {
+        small(c, "1v1 DUEL", dp(60), bottom, dp(95));
+        small(c, "DRONES", dp(163), bottom, dp(96));
+      } else if (solo) {
+        small(c, game.health + " HP", dp(56), bottom, dp(82));
+        small(
+            c, game.emp > 0 ? "EMP  " + (int) Math.ceil(game.emp) : "EMP", dp(144), bottom, dp(80));
       }
-      control(c, w * .84f, cy, rad * 1.22f, "FIRE", lime);
-      if ((!solo || ar) && t - frame > 950) txt(c, "Waiting for camera", u, h * .6f, 17, white);
+      float rad = Math.min(dp(39), h * .107f);
+      key(c, w * .902f, h * .704f, rad * 1.12f, "FIRE", held);
+      key(c, w * .098f, h * .65f, rad * .86f, "AIM", ads);
+      small(
+          c,
+          game.reload > 0
+              ? "RELOADING"
+              : Battle.guns[game.gun].toUpperCase()
+                  + "   "
+                  + game.ammo
+                  + " / "
+                  + Battle.mag[game.gun],
+          u,
+          bottom,
+          dp(158));
+      if (game.reload > 0)
+        box(
+            c,
+            u - dp(79),
+            bottom + dp(14),
+            u - dp(79) + dp(158) * (1 - game.reload * 1000 / Battle.load[game.gun]),
+            bottom + dp(17),
+            lime);
+      small(c, "RELOAD", w - dp(67), bottom, dp(99));
       if (pause) {
-        c.drawColor(0xe5071520);
-        txt(c, "PAUSED", u, h * .35f, 30, white);
-        txt(c, "RESUME", u, h * .5f, 20, lime);
-        txt(c, "EXIT TO HANGAR", u, h * .65f, 18, white);
+        c.drawColor(0xdf101312);
+        txt(c, "PAUSED", u, h * .29f, 28, white);
+        txt(c, "RESUME", u, h * .50f, 20, lime);
+        txt(c, "EXIT TO HANGAR", u, h * .72f, 17, white);
       }
       if (playing && !pause) postInvalidateOnAnimation();
     }
 
     public boolean onTouchEvent(MotionEvent ev) {
-      int action = ev.getActionMasked();
-      float a = ev.getX(), b = ev.getY(), w = getWidth(), h = getHeight();
+      int action = ev.getActionMasked(), index = ev.getActionIndex(), id = ev.getPointerId(index);
+      float a = ev.getX(index), b = ev.getY(index), w = getWidth(), h = getHeight();
       if (!playing) return true;
-      if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
+      if (action == MotionEvent.ACTION_CANCEL
+          || action == MotionEvent.ACTION_UP
+          || (action == MotionEvent.ACTION_POINTER_UP && id == finger)) {
         held = false;
+        finger = -1;
         return true;
       }
-      if (action == MotionEvent.ACTION_MOVE && held && !gyro && mode == 0 && b < h - dp(124)) {
-        tx = a / w;
-        ty = b / h;
+      if (action == MotionEvent.ACTION_MOVE && held && !gyro && ads && mode == 0) {
+        int i = ev.findPointerIndex(finger);
+        if (i >= 0 && ev.getX(i) < w * .83f) {
+          dx = .5f - ev.getX(i) / w;
+          dy = .5f - ev.getY(i) / h;
+        }
         return true;
       }
-      if (action != MotionEvent.ACTION_DOWN) return true;
+      if (action == MotionEvent.ACTION_MOVE && held && !gyro && !ads && mode == 0) {
+        int i = ev.findPointerIndex(finger);
+        if (i >= 0 && ev.getY(i) < h - dp(55) && ev.getX(i) < w * .83f) {
+          tx = ev.getX(i) / w;
+          ty = ev.getY(i) / h;
+        }
+        return true;
+      }
+      if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_POINTER_DOWN)
+        return true;
       if (pause) {
-        if (Math.abs(b / h - .65f) < .07f) home("");
-        else if (Math.abs(b / h - .5f) < .07f) {
+        if (Math.abs(b / h - .72f) < .085f) home("");
+        else if (Math.abs(b / h - .50f) < .09f) {
           pause = false;
           old = 0;
           invalidate();
         }
         return true;
       }
-      if (b < dp(80) && a < dp(66)) {
+      if (b < dp(54) && a < dp(66)) {
         if (mode != 0) home("");
         else {
           pause = true;
@@ -1218,45 +1230,52 @@ public class Arena extends Activity implements SensorEventListener {
         }
         return true;
       }
-      if (mode == 3) {
-        if (Math.abs(b - (h - dp(71))) < dp(38) && a < w * .67f) {
+      if (Math.hypot(a - w * .098f, b - h * .65f) < Math.min(dp(47), h * .14f)) {
+        ads = !ads;
+        if (!gyro) {
+          dx = dy = 0;
+        }
+        tx = ty = .5f;
+        invalidate();
+        return true;
+      }
+      if (b > h - dp(53)) {
+        if (mode == 3 && a < dp(215)) {
           held = false;
           stopGame();
           mode = -1;
-          if (a < w * .37f) duel();
+          if (a < dp(112)) duel();
           else {
             ar = true;
             infinite = false;
             startSolo();
           }
-        } else {
-          held = true;
-          fire(now());
+          return true;
         }
-        return true;
-      }
-      if (mode != 0) {
-        fire(now());
-        return true;
-      }
-      if (b > h - dp(124)) {
-        if (a < w * .33f) {
+        if (mode == 0 && a < dp(188)) {
           if (game.shock()) fx(4);
           return true;
         }
-        if (a < w * .67f) {
-          game.reload();
-          if (game.reload > 0) fx(5);
+        if (a > w - dp(127) || Math.abs(a - w / 2) < dp(82)) {
+          if (game.reload <= 0 && game.ammo < Battle.mag[game.gun]) {
+            game.reload();
+            fx(8);
+          }
           return true;
         }
-      } else if (!gyro) {
+      }
+      if (mode == 0 && !gyro && ads && a < w * .83f) {
+        dx = .5f - a / w;
+        dy = .5f - b / h;
+      }
+      if (mode == 0 && !gyro && !ads && a < w * .83f) {
         tx = a / w;
         ty = b / h;
-      }
-      if (gyro) {
+      } else if (gyro || ads || mode != 0) {
         tx = ty = .5f;
       }
       held = true;
+      finger = id;
       fire(now());
       return true;
     }

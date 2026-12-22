@@ -4,7 +4,7 @@ import java.util.Random;
 
 final class Battle {
   static final String[] sectors = {
-    "Sunrise Port", "Iron Pass", "Glass Orbit", "Red Station", "Last Signal"
+    "Dust Point", "Iron Pass", "West Ridge", "Red Station", "Last Signal"
   };
   static final String[] guns = {"Kestrel", "Wasp", "Hammer"};
   static final int[] mag = {18, 36, 6},

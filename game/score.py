@@ -28,3 +28,15 @@ for i in range(64):
   n=f*[4,6,8,12,8,6,12,16][(2*i+int(d*2))%8]
   add((i+d)*beat,(tone(n,t)+.35*tone(2*n,t))*.105*np.exp(-t*6)*(1-np.exp(-t*120)))
 write('orbit',mix)
+# Original layered transients, reflections, and magazine clicks
+for k,base in enumerate([76,103,51]):
+ n=rng.normal(size=sr)
+ body=np.convolve(n,np.ones(29)/5.4,'same')
+ tail=np.convolve(n,np.ones(77)/9,'same')
+ x=1.55*n*np.exp(-110*t)+1.32*body*np.exp(-t*(29+k*2))+.85*np.sin(6.283*(base*t+2.3*(1-np.exp(-72*t))))*np.exp(-t*29)+tail*.32*np.exp(-t*(8 if k!=1 else 15))
+ for a,s in [(.043,.22),(.091,.115),(.166,.065),(.24,.04)]:x+=s*np.roll(x,int(sr*a))
+ write('fx'+str(k),x)
+x=t*0
+for a,f in [(0,560),(.083,211),(.43,364),(.511,810),(.74,260),(.792,620)]:
+ x+=np.roll((rng.normal(size=sr)*.52+.31*tone(f,t)+.22*tone(f*3.71,t))*np.exp(-t*92),int(a*sr))
+write('fx8',x)
