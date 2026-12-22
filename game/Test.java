@@ -9,7 +9,7 @@ class Test {
     long t = System.nanoTime();
     int n = 0, good = 0, bad = 0;
     for (int rotation : new int[] {0, 90, 180, 270})
-      for (int id = 0; id < 2; id++)
+      for (int id = 0; id < Tag.ids.length; id++)
         for (int size = 4; size <= 22; size += 2)
           for (int a = -2; a <= 2; a++)
             for (int mirror = 0; mirror < 2; mirror++) {
@@ -35,7 +35,8 @@ class Test {
                 n++;
                 if (Tag.find(p, 640, 480, id, rotation)) good++;
               }
-              if (Tag.find(p, 640, 480, 1 - id, rotation)) bad++;
+              int found = Tag.identify(p, 640, 480, rotation);
+              if (found >= 0 && found != id) bad++;
             }
     System.out.println(
         good

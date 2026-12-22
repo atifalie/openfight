@@ -31,6 +31,8 @@ public class Arena extends Activity implements SensorEventListener {
   int displayRotation;
   PowerManager battery;
 
+  volatile boolean reducedAI;
+
   int cap() {
     return Performance.cap(saver || battery.isPowerSaveMode(), thermal);
   }
@@ -39,6 +41,7 @@ public class Arena extends Activity implements SensorEventListener {
     if (e != epoch || !playing) return;
     if (Build.VERSION.SDK_INT >= 29) thermal = battery.getCurrentThermalStatus();
     int rate = cap();
+    reducedAI = rate == 30;
     hud.model.setBudget(Performance.height(quality, rate == 30, thermal), rate);
     ui.postDelayed(() -> heatCheck(e), 3000);
   }
@@ -246,8 +249,140 @@ public class Arena extends Activity implements SensorEventListener {
               -1,
               Gravity.LEFT));
     }
+    if (hero) {
+      TextView card = new TextView(this);
+      card.setText(
+          callsign()
+              + "    /    "
+              + titles[rank()]
+              + "\n"
+              + xp()
+              + " XP     •     VIEW CAREER   ›");
+      card.setTextSize(15);
+      card.setTextColor(lime);
+      card.setTypeface(Typeface.DEFAULT_BOLD);
+      card.setPadding(dp(17), dp(12), dp(17), dp(12));
+      card.setBackgroundColor(0xe4141718);
+      card.setOnClickListener(v -> profile());
+      FrameLayout.LayoutParams params =
+          new FrameLayout.LayoutParams(
+              Math.min(dp(292), getResources().getDisplayMetrics().widthPixels / 2 - dp(24)),
+              -2,
+              Gravity.TOP | Gravity.RIGHT);
+      params.setMargins(0, dp(14), dp(14), 0);
+      layer.addView(card, params);
+    }
     scroll.addView(menu);
     setContentView(layer);
+  }
+
+  String callsign() {
+    return prefs.getString("name", "Rookie");
+  }
+
+  int xp() {
+    return prefs.getInt("xp", 0);
+  }
+
+  int rank() {
+    int n = 0;
+    while (n + 1 < levels.length && xp() >= levels[n + 1]) n++;
+    return n;
+  }
+
+  static final int[] levels = {0, 150, 500, 1200, 2500, 5000};
+  static final String[] titles = {"RECRUIT", "SCOUT", "RANGER", "VETERAN", "ELITE", "LEGEND"};
+  static final String[] colors = {"RED", "CYAN", "AMBER", "LIME"};
+  static final int[] dots = {0xffff3618, 0xff31f6ff, 0xffffbf24, 0xffa6ff33};
+  int optic;
+
+  int award(int gained, boolean won, boolean duel, int score, String sector) {
+    SharedPreferences.Editor edit = prefs.edit().putInt("xp", xp() + gained);
+    if (won) {
+      String key = duel ? "duelWins" : "clears";
+      edit.putInt(key, prefs.getInt(key, 0) + 1);
+    }
+    if (!duel && score > 0) {
+      int pts = score;
+      String line = callsign() + "   /   " + sector;
+      for (int i = 0; i < 5; i++) {
+        int old = prefs.getInt("points" + i, 0);
+        if (pts > old) {
+          String prev = prefs.getString("entry" + i, "");
+          edit.putInt("points" + i, pts).putString("entry" + i, line);
+          line = prev;
+          pts = old;
+        }
+        if (pts == 0) break;
+      }
+    }
+    edit.apply();
+    return gained;
+  }
+
+  void profile() {
+    page(false);
+    label("CAREER     /     " + titles[rank()], 26, lime);
+    label(
+        xp()
+            + " XP"
+            + (rank() == levels.length - 1
+                ? "   •   MAX RANK"
+                : "     /     " + (levels[rank() + 1] - xp()) + " XP TO " + titles[rank() + 1]),
+        16,
+        ice);
+    EditText name = new EditText(this);
+    name.setText(callsign());
+    name.setSingleLine(true);
+    name.setHint("Callsign");
+    name.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(16)});
+    menu.addView(name);
+    button(
+        "SAVE CALLSIGN",
+        lime,
+        () -> {
+          String v = name.getText().toString().trim();
+          if (v.isEmpty()) {
+            name.setError("Enter a callsign");
+            return;
+          }
+          prefs.edit().putString("name", v).apply();
+          home("");
+        });
+    button("BACK TO LOBBY", 0xe4262929, () -> home(""));
+    label("GROUP VICTORIES    /    " + prefs.getInt("groupWins", 0), 16, ice);
+    label("ACHIEVEMENTS", 18, lime);
+    int kills = prefs.getInt("total", 0), wins = prefs.getInt("duelWins", 0);
+    badge("First contact", kills, 1, "drone");
+    badge("Drone hunter", kills, 100, "drones");
+    badge("Sector secured", prefs.getInt("clears", 0), 1, "sector");
+    badge("Duel ace", wins, 5, "duel wins");
+    label("SOLO   /   TOP 5 ON THIS PHONE", 18, lime);
+    if (!prefs.contains("points0")) label("Finish a solo run to post a score.", 15, ice);
+    for (int i = 0; i < 5 && prefs.contains("points" + i); i++)
+      label(
+          (i + 1)
+              + "    "
+              + prefs.getInt("points" + i, 0)
+              + " PTS     "
+              + prefs.getString("entry" + i, ""),
+          16,
+          Color.WHITE);
+    button("BACK TO LOBBY", 0xe4262929, () -> home(""));
+  }
+
+  void badge(String title, int value, int goal, String unit) {
+    label(
+        (value >= goal ? "★   " : "☆   ")
+            + title
+            + "    "
+            + Math.min(value, goal)
+            + " / "
+            + goal
+            + " "
+            + unit,
+        16,
+        value >= goal ? lime : ice);
   }
 
   void home(String msg) {
@@ -275,7 +410,14 @@ public class Arena extends Activity implements SensorEventListener {
             13,
             ice)
         .setShadowLayer(6, 0, 1, ink);
-    button("OPEN CAMERA", lime, () -> request(3));
+    button(
+        "OPEN CAMERA",
+        lime,
+        () -> {
+          aiPractice = false;
+          request(3);
+        });
+    button("MULTIPLAYER    /    2v2   4v4   FFA", 0xde191d1e, this::squads);
     button("CAMERA DUEL   /   1v1", 0xde191d1e, this::duel);
     button("CAMPAIGN", 0xde191d1e, () -> missions(false));
     button("SURVIVAL", 0xde191d1e, () -> missions(true));
@@ -352,6 +494,14 @@ public class Arena extends Activity implements SensorEventListener {
             settings();
           });
     }
+    int choice = prefs.getInt("dot" + gun, 0);
+    button(
+        "SIGHT COLOR    /    " + colors[choice],
+        0xe4262929,
+        () -> {
+          prefs.edit().putInt("dot" + gun, (choice + 1) % dots.length).apply();
+          settings();
+        });
     button("GRAPHICS    /    " + Performance.names[quality], 0xe4262929, this::graphics);
     label("WORKSHOP    /    " + credits + " CR", 16, lime);
     button(
@@ -430,27 +580,228 @@ public class Arena extends Activity implements SensorEventListener {
     settings();
   }
 
+  volatile Squad.State board;
+  volatile Squad squad;
+  volatile long badgeSample;
+  int format = 2, rule = Squad.COLOR;
+  String joinIP;
+
+  String codes() {
+    StringBuilder b = new StringBuilder();
+    try {
+      for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces()))
+        for (InetAddress a : Collections.list(ni.getInetAddresses()))
+          if (a instanceof Inet4Address && a.isSiteLocalAddress()) {
+            String c = Room.code(a.getAddress(), false, true);
+            if (!c.isEmpty())
+              b.append(Integer.parseInt(c) + 20000000)
+                  .append("    /    ")
+                  .append(a.getHostAddress())
+                  .append("\n");
+          }
+    } catch (Exception ignored) {
+    }
+    return b.length() == 0 ? "Check Wi-Fi settings" : b.toString().trim();
+  }
+
+  void squads() {
+    page(false);
+    label("MULTIPLAYER    /    LOCAL WI-FI", 24, lime);
+    button("JOIN WITH ROOM CODE", 0xff354147, this::joinSquad);
+    label("HOST A MATCH", 15, ice);
+    LinearLayout choices = new LinearLayout(this);
+    menu.addView(choices);
+    for (int k : new int[] {2, 4, 0}) {
+      TextView tab = new TextView(this);
+      tab.setText(k == 0 ? "FREE FOR ALL" : k + "v" + k);
+      tab.setGravity(17);
+      tab.setTextSize(15);
+      tab.setTypeface(Typeface.DEFAULT_BOLD);
+      tab.setTextColor(k == format ? ink : Color.WHITE);
+      tab.setBackgroundColor(k == format ? lime : 0xe4262929);
+      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1);
+      lp.rightMargin = dp(3);
+      choices.addView(tab, lp);
+      tab.setOnClickListener(
+          v -> {
+            format = k;
+            rule = k == 0 ? Squad.AI : Squad.COLOR;
+            squads();
+          });
+    }
+    Squad.State config = new Squad.State(format, rule);
+    button(
+        "TARGET    /    " + config.rule() + "     ›",
+        0xe4262929,
+        () -> {
+          rule = rule != 0 ? 0 : format == 0 ? Squad.AI : Squad.COLOR;
+          squads();
+        });
+    label(
+        (format == 0 ? "2–8 players" : format * 2 + " players • alternating Red and Blue")
+            + "    /    First to "
+            + config.goal()
+            + " points. "
+            + instructions(config),
+        15,
+        ice);
+    button(
+        "HOST   /   " + config.title(),
+        lime,
+        () -> {
+          joinIP = null;
+          request(4);
+        });
+    button("BACK", 0xe4262929, () -> home(""));
+  }
+
+  String instructions(Squad.State s) {
+    return s.target == Squad.BADGE
+        ? "Wear your assigned numbered badge upright."
+        : s.target == Squad.COLOR
+            ? "Wear your team color. Aim at the opposite color."
+            : "Keep one willing player in view. AI cannot distinguish bystanders. Head +2, body"
+                  + " +1.";
+  }
+
+  void joinSquad() {
+    page(false);
+    label("JOIN MATCH", 26, lime);
+    label("Enter the eight-digit multiplayer code from the host on your Wi-Fi.", 16, ice);
+    EditText input = new EditText(this);
+    input.setInputType(2);
+    input.setHint("Room code");
+    menu.addView(input);
+    button(
+        "CONNECT",
+        lime,
+        () -> {
+          String code = input.getText().toString().trim();
+          if (!code.matches("[0-9]{8}")
+              || !Room.ai(Integer.toString(Integer.parseInt(code) - 20000000))) {
+            input.setError("Check multiplayer code");
+            return;
+          }
+          joinIP = Room.address(Integer.toString(Integer.parseInt(code) - 20000000));
+          request(4);
+        });
+    button("BACK", 0xe4262929, this::squads);
+  }
+
+  void startRoom() {
+    int e = epoch;
+    page(false);
+    label("Connecting…", 22, ice);
+    button("CANCEL", lime, () -> home(""));
+    squad =
+        new Squad(
+            joinIP == null ? format : -1,
+            rule,
+            callsign(),
+            new Squad.Listener() {
+              public void update(Squad.State s) {
+                ui.post(
+                    () -> {
+                      if (e == epoch) roomUpdate(s);
+                    });
+              }
+
+              public void error(String msg) {
+                ui.post(
+                    () -> {
+                      if (e == epoch) home(msg);
+                    });
+              }
+            });
+    squad.open(joinIP);
+  }
+
+  void roomUpdate(Squad.State s) {
+    board = s;
+    if (s.phase == Squad.WAIT) {
+      page(false);
+      label(
+          s.title() + "    /    " + s.count() + " OF " + s.capacity() + "    /    " + s.rule(),
+          22,
+          lime);
+      if (s.self == 0) label(codes(), 19, Color.WHITE);
+      label(instructions(s), 15, ice);
+      if (s.self == 0 && s.full()) button("START MATCH", lime, () -> squad.start());
+      else label(s.self == 0 ? "Waiting for players…" : "Waiting for host…", 16, ice);
+      button("LEAVE ROOM", 0xe4262929, () -> home(""));
+      label(s.roster(), 16, Color.WHITE);
+    } else if (s.phase == Squad.WARM && !playing) {
+      badgeSample = 0;
+      play();
+    } else if (s.phase == Squad.DONE) {
+      boolean won = s.score(s.self) >= s.goal();
+      int gain = s.points[s.self] * 5 + (won ? 50 : 0);
+      prefs
+          .edit()
+          .putInt("xp", xp() + gain)
+          .putInt("groupWins", prefs.getInt("groupWins", 0) + (won ? 1 : 0))
+          .apply();
+      stopGame();
+      mode = -1;
+      page(false);
+      fx(won ? 6 : 7);
+      label((won ? "VICTORY" : "DEFEAT") + "    /    " + s.title(), 27, lime);
+      label(s.scoreLine() + "    /    +" + gain + " XP", 19, Color.WHITE);
+      button("MULTIPLAYER", lime, this::squads);
+      button("HOME", 0xe4262929, () -> home(""));
+      label(s.roster(), 17, ice);
+    }
+  }
+
+  boolean aiDuel, aiPractice;
+  volatile Detector detector;
+
+  boolean usingAI() {
+    if (mode == 4) return board != null && board.target == Squad.AI;
+    return mode == 3 ? aiPractice : (mode == 1 || mode == 2) && aiDuel;
+  }
+
+  int protocol() {
+    return aiDuel ? 0x50544734 : shirt ? 0x50544733 : 0x50544732;
+  }
+
   void duel() {
     page(false);
     label("WI-FI DUEL", 31, Color.WHITE);
+    button(
+        "AI PRACTICE    /    ONE PHONE",
+        0xe4262929,
+        () -> {
+          aiPractice = true;
+          request(3);
+        });
     label(
-        "First to 10 tags. Use the same trusted Wi-Fi and select the same target mode on both"
-            + " phones. Guest enters the host’s address.",
+        "AI needs one willing player in view. First to 10 points. Use the same trusted Wi-Fi on"
+            + " both phones. Enter the host’s room code to match target mode automatically.",
         16,
         Color.WHITE);
     button(
-        shirt ? "TARGET   /   SHIRT COLOR" : "TARGET   /   PRINTED BADGE",
+        aiDuel
+            ? "TARGET   /   AI PLAYER"
+            : shirt ? "TARGET   /   SHIRT COLOR" : "TARGET   /   PRINTED BADGE",
         0xe4262929,
         () -> {
-          shirt = !shirt;
+          if (aiDuel) {
+            aiDuel = false;
+            shirt = false;
+          } else if (shirt) aiDuel = true;
+          else shirt = true;
           duel();
         });
     label(
-        shirt
-            ? "Host wears solid red, guest wears solid blue. Avoid similar colors nearby. Color"
-                + " detection can misidentify objects."
-            : "Print the OpenFight badges. Host wears A, guest wears B. Keep them upright and"
-                + " flat.",
+        aiDuel
+            ? "One consenting player in view. No special shirt. Body +1, head +2. AI cannot"
+                + " identify players or exclude bystanders."
+            : shirt
+                ? "Host wears solid red, guest wears solid blue. Avoid similar colors nearby. Color"
+                    + " detection can misidentify objects."
+                : "Print the OpenFight badges. Host wears A, guest wears B. Keep them upright and"
+                    + " flat.",
         16,
         ice);
     label(
@@ -458,13 +809,20 @@ public class Arena extends Activity implements SensorEventListener {
             + " your device.",
         15,
         Color.WHITE);
-    button("HOST   /   " + (shirt ? "RED" : "A"), lime, () -> request(1));
-    button("JOIN   /   " + (shirt ? "BLUE" : "B"), 0xe4262929, () -> request(2));
+    button("HOST   /   " + (aiDuel ? "AI" : shirt ? "RED" : "A"), lime, () -> request(1));
+    button("JOIN   /   " + (aiDuel ? "AI" : shirt ? "BLUE" : "B"), 0xe4262929, () -> request(2));
     button("BACK", 0xe4262929, () -> home(""));
   }
 
   void results() {
     Battle b = game;
+    int gain =
+        award(
+            b.kills * 5 + (b.win ? 50 : 0),
+            b.win,
+            false,
+            b.score,
+            infinite ? "Survival" : Battle.sectors[stage]);
     int e = epoch;
     playing = false;
     fx(b.win ? 6 : 7);
@@ -486,7 +844,10 @@ public class Arena extends Activity implements SensorEventListener {
                   + " waves cleared",
               17,
               ice);
-          label(b.score + " PTS  /  +" + (b.kills * 10) + " CR", 25, Color.WHITE);
+          label(
+              b.score + " PTS  /  +" + (b.kills * 10) + " CR    /    +" + gain + " XP",
+              25,
+              Color.WHITE);
           label(
               b.kills
                   + " kills     "
@@ -526,6 +887,10 @@ public class Arena extends Activity implements SensorEventListener {
 
   void launch(int m) {
     mode = m;
+    if (m == 4) {
+      startRoom();
+      return;
+    }
     if (m == 0 || m == 3) {
       play();
       return;
@@ -533,8 +898,8 @@ public class Arena extends Activity implements SensorEventListener {
     menu.removeAllViews();
     label(
         m == 1
-            ? (shirt ? "HOST   /   RED" : "HOST   /   A")
-            : (shirt ? "JOIN   /   BLUE" : "JOIN   /   B"),
+            ? (aiDuel ? "HOST   /   AI" : shirt ? "HOST   /   RED" : "HOST   /   A")
+            : (aiDuel ? "JOIN   /   AI" : shirt ? "JOIN   /   BLUE" : "JOIN   /   B"),
         32,
         lime);
     if (m == 1) {
@@ -543,17 +908,21 @@ public class Arena extends Activity implements SensorEventListener {
         for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces()))
           for (InetAddress a : Collections.list(ni.getInetAddresses()))
             if (a instanceof Inet4Address && a.isSiteLocalAddress())
-              ips += a.getHostAddress() + "  ";
+              ips +=
+                  Room.code(a.getAddress(), shirt, aiDuel)
+                      + "    /    "
+                      + a.getHostAddress()
+                      + "\n";
       } catch (Exception ignored) {
       }
-      label("Share your Wi-Fi address", 16, ice);
+      label("ROOM CODE     /     Wi-Fi address", 16, ice);
       label(ips.isEmpty() ? "Check Wi-Fi settings" : ips, 22, Color.WHITE);
       status = label("Waiting for player B…", 17, Color.WHITE);
       connect(null);
     } else {
-      label("Enter the host’s Wi-Fi address", 16, ice);
+      label("Enter room code or Wi-Fi address", 16, ice);
       EditText ip = new EditText(this);
-      ip.setHint("192.168.1.5");
+      ip.setHint("8 digits or 192.168.1.5");
       ip.setInputType(3);
       menu.addView(ip);
       status = label("", 16, ice);
@@ -561,12 +930,18 @@ public class Arena extends Activity implements SensorEventListener {
           "CONNECT",
           lime,
           () -> {
+            if (status.getText().equals("Connecting…")) return;
             String addr = ip.getText().toString().trim();
+            String decoded = Room.address(addr);
+            if (decoded != null) {
+              aiDuel = Room.ai(addr);
+              shirt = Integer.parseInt(addr) % 2 == 1;
+              addr = decoded;
+            }
             if (!addr.matches("[0-9]{1,3}([.][0-9]{1,3}){3}")) {
-              status.setText("Enter an IPv4 address");
+              status.setText("Check the room code or IPv4 address");
               return;
             }
-            if (status.getText().equals("Connecting…")) return;
             status.setText("Connecting…");
             connect(addr);
           });
@@ -606,8 +981,8 @@ public class Arena extends Activity implements SensorEventListener {
                 s.setSoTimeout(6000);
                 DataInputStream in = new DataInputStream(s.getInputStream());
                 DataOutputStream out = new DataOutputStream(s.getOutputStream());
-                out.writeInt((shirt ? 0x50544733 : 0x50544732));
-                if (in.readInt() != (shirt ? 0x50544733 : 0x50544732)) throw new IOException();
+                out.writeInt(protocol());
+                if (in.readInt() != protocol()) throw new IOException();
                 ui.post(
                     () -> {
                       if (e == epoch) {
@@ -621,7 +996,8 @@ public class Arena extends Activity implements SensorEventListener {
                   ui.post(
                       () -> {
                         if (e != epoch || !playing) return;
-                        if (mode == 1 && v == 200) point(false);
+                        if (mode == 1 && (v == 200 || (aiDuel && v == 201)))
+                          point(false, v == 201 ? 2 : 1);
                         else if (mode == 2 && v <= 120) {
                           me = v % 11;
                           them = v / 11;
@@ -661,10 +1037,14 @@ public class Arena extends Activity implements SensorEventListener {
   long remote;
 
   void point(boolean local) {
+    point(local, 1);
+  }
+
+  void point(boolean local, int amount) {
     if (!local && now() - remote < 300) return;
-    if (local) me++;
+    if (local) me = Math.min(10, me + amount);
     else {
-      them++;
+      them = Math.min(10, them + amount);
       remote = now();
     }
     send(me * 11 + them);
@@ -672,12 +1052,22 @@ public class Arena extends Activity implements SensorEventListener {
   }
 
   void finishRound() {
-    if (Math.max(me, them) >= 10) {
+    if (playing && Math.max(me, them) >= 10) {
+      int gain = award(me * 5 + (me > them ? 50 : 0), me > them, true, 0, "");
       playing = false;
       int e = epoch;
       ui.postDelayed(
           () -> {
-            if (e == epoch) home((me > them ? "Victory" : "Defeat") + "   " + me + " : " + them);
+            if (e == epoch)
+              home(
+                  (me > them ? "Victory" : "Defeat")
+                      + "   "
+                      + me
+                      + " : "
+                      + them
+                      + "   /   +"
+                      + gain
+                      + " XP");
           },
           1100);
     }
@@ -691,7 +1081,10 @@ public class Arena extends Activity implements SensorEventListener {
     start = now();
     dx = dy = swayX = swayY = 0;
     displayRotation = getWindowManager().getDefaultDisplay().getRotation();
-    game = new Battle(infinite ? 0 : stage, mode == 1 || mode == 2 ? 0 : gun, infinite, start);
+    game =
+        new Battle(
+            infinite ? 0 : stage, mode == 1 || mode == 2 || mode == 4 ? 0 : gun, infinite, start);
+    optic = dots[prefs.getInt("dot" + game.gun, 0)];
     game.power = power;
     game.shield = shield;
     game.health += shield * 10;
@@ -787,11 +1180,17 @@ public class Arena extends Activity implements SensorEventListener {
                       new FrameLayout.LayoutParams(
                           Math.round(h * scale), Math.round(w * scale), 17));
           });
-      final int opponent = mode == 1 ? 1 : 0;
+      final Squad.State group = mode == 4 ? board : null;
+      final Squad link = squad;
+      final int opponent = group != null ? 1 - group.self % 2 : mode == 1 ? 1 : 0;
       final boolean duel = mode != 0;
       final boolean range = mode == 3;
+      final Detector ai = usingAI() ? new Detector(getAssets()) : null;
+      detector = ai;
       cam.setPreviewCallbackWithBuffer(
           new Camera.PreviewCallback() {
+            boolean announced;
+            long lastScan;
             long then = now();
             int count, slowSeconds;
             boolean changing;
@@ -821,7 +1220,25 @@ public class Arena extends Activity implements SensorEventListener {
                   return;
                 }
               }
-              if (duel)
+              if (group != null && !announced && (ai == null || ai.started() || ai.failed)) {
+                announced = true;
+                if (ai != null && ai.failed) {
+                  ui.post(
+                      () -> {
+                        if (epoch == e) home("AI unavailable. Try a badge room.");
+                      });
+                } else if (link != null) link.send(Squad.READY);
+              }
+              if (group != null && group.target == Squad.BADGE) {
+                if (t - lastScan >= 75) {
+                  lastScan = t;
+                  int id = Tag.identify(data, w, h, rotation);
+                  badgeSample = group.enemy(group.self, id) ? (t << 4) | (id + 1) : 0;
+                }
+              } else if (group != null && group.target == Squad.COLOR)
+                seen = Tag.color(data, w, h, opponent) ? t : 0;
+              else if (ai != null) ai.submit(data, w, h, rotation, t, reducedAI);
+              else if (duel)
                 seen =
                     (range
                             ? (Tag.color(data, w, h, 0) || Tag.color(data, w, h, 1))
@@ -851,6 +1268,9 @@ public class Arena extends Activity implements SensorEventListener {
   }
 
   void release() {
+    Detector old = detector;
+    detector = null;
+    if (old != null) old.close();
     if (cam != null) {
       cam.setPreviewCallbackWithBuffer(null);
       cam.release();
@@ -860,6 +1280,10 @@ public class Arena extends Activity implements SensorEventListener {
 
   void stopGame() {
     epoch++;
+    Squad oldSquad = squad;
+    squad = null;
+    board = null;
+    if (oldSquad != null) oldSquad.close();
     playing = false;
     sensors.unregisterListener(this);
     if (bg != null) bg.post(() -> release());
@@ -1090,12 +1514,30 @@ public class Arena extends Activity implements SensorEventListener {
       impactY = mode == 0 ? ty : .5f;
     }
 
-    boolean locked() {
+    boolean showBoard;
+    int lastZone;
+
+    int zone(long t) {
+      if (mode == 4) {
+        Squad.State g = board;
+        if (g == null || g.phase != Squad.LIVE) return 0;
+        if (g.target == Squad.BADGE) {
+          long b = badgeSample;
+          return b > 0 && t - (b >>> 4) < 175 ? (int) (b & 15) : 0;
+        }
+      }
+      Detector d = detector;
+      if (usingAI()) return d != null && t - frame < 210 ? d.zone(t) : 0;
       long sample = frame;
-      return sample != 0 && seen == sample && now() - sample < 110;
+      return sample != 0 && seen == sample && t - sample < 110 ? 1 : 0;
+    }
+
+    boolean locked() {
+      return zone(now()) != 0;
     }
 
     void fire(long t) {
+      if (mode == 4 && (board == null || board.phase != Squad.LIVE || showBoard)) return;
       if (mode != 0) {
         if (frame == 0 || t - last < (mode == 3 ? Battle.delay[gun] : 400) || t - frame > 800)
           return;
@@ -1108,12 +1550,15 @@ public class Arena extends Activity implements SensorEventListener {
         shotAge = 0;
         shots++;
         fx(mode == 3 ? gun : 0);
-        if (locked()) {
+        int tag = zone(t);
+        if (tag != 0) {
+          lastZone = tag;
           markHit(t);
           fx(5);
-          if (mode == 3) me++;
-          else if (mode == 1) point(true);
-          else send(200);
+          if (mode == 4) squad.send(board.target == Squad.BADGE ? tag - 1 : tag == 2 ? 9 : 8);
+          else if (mode == 3) me++;
+          else if (mode == 1) point(true, tag);
+          else send(tag == 2 ? 201 : 200);
         }
         return;
       }
@@ -1207,8 +1652,8 @@ public class Arena extends Activity implements SensorEventListener {
       float x = tx * w, y = ty * h;
       int col = !solo && locked() ? green : white;
       if (focus > .91f && game.reload <= 0) {
-        ball(c, x, y, dp(4), 0x78ff280a);
-        ball(c, x, y, dp(2), 0xffff3618);
+        ball(c, x, y, dp(4), (optic & 0xffffff) | 0x78000000);
+        ball(c, x, y, dp(2), optic);
       } else {
         float gap = dp(5) + Math.max(0, 1 - (t - flash) / 150f) * dp(5);
         for (int i = 0; i < 4; i++) {
@@ -1241,8 +1686,10 @@ public class Arena extends Activity implements SensorEventListener {
           solo
               ? "WAVE  " + game.wave + (infinite ? "" : " / 3") + "     " + game.score + " PTS"
               : range
-                  ? "RANGE    " + me + " / " + shots
+                  ? (aiPractice ? "AI    " : "RANGE    ") + me + " / " + shots
                   : "YOU   " + me + "   :   " + them + "   RIVAL";
+      Squad.State g = mode == 4 ? board : null;
+      if (g != null) title = g.scoreLine();
       small(c, title, u, top, dp(180));
       small(
           c,
@@ -1258,7 +1705,22 @@ public class Arena extends Activity implements SensorEventListener {
                 : range
                     ? "Aim at red or blue"
                     : "Target  " + (shirt ? (mode == 1 ? "BLUE" : "RED") : (mode == 1 ? "B" : "A"));
-        if (!ads || locked()) small(c, hint, u, dp(68), dp(155));
+        if (usingAI()) {
+          Detector d = detector;
+          int z = zone(t);
+          hint =
+              hit > 0 && t - hit < 320
+                  ? (lastZone == 2 ? "HEAD HIT" : "BODY HIT")
+                  : z == 2 ? "HEAD" : z == 1 ? "BODY" : d == null ? "Starting AI…" : d.hint();
+        }
+        if (g != null) {
+          if (g.phase == Squad.WARM) hint = "Waiting for cameras…";
+          else if (g.target == Squad.BADGE)
+            hint = locked() ? "TAG  #" + zone(t) : "Your badge  #" + (g.self + 1);
+          else if (g.target == Squad.COLOR)
+            hint = locked() ? "LOCKED" : "You are " + g.team(g.self);
+        }
+        if (g != null || !ads || locked() || usingAI()) small(c, hint, u, dp(68), dp(155));
       } else if (game.banner > 0)
         small(
             c,
@@ -1305,6 +1767,14 @@ public class Arena extends Activity implements SensorEventListener {
         txt(c, "PAUSED", u, h * .29f, 28, white);
         txt(c, "RESUME", u, h * .50f, 20, lime);
         txt(c, "EXIT TO HANGAR", u, h * .72f, 17, white);
+      }
+      if (showBoard && g != null) {
+        c.drawColor(0xe6101314);
+        txt(c, g.title() + "    /    FIRST TO " + g.goal(), u, h * .12f, 19, lime);
+        int j = 0;
+        for (String line : g.roster().split("\n"))
+          txt(c, line, u, h * (.22f + .082f * j++), 15, white);
+        txt(c, "TAP TO RETURN", u, h * .94f, 14, lime);
       }
       if (playing && !pause) {
         if (model.limit == 30) postInvalidateDelayed(30);
@@ -1358,6 +1828,12 @@ public class Arena extends Activity implements SensorEventListener {
           old = 0;
           invalidate();
         }
+        return true;
+      }
+      if (mode == 4 && (showBoard || (b < dp(54) && Math.abs(a - w / 2) < dp(90)))) {
+        clearInput();
+        showBoard = !showBoard;
+        invalidate();
         return true;
       }
       if (b < dp(54) && a < dp(66)) {

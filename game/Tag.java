@@ -1,7 +1,16 @@
 package pk.pulsetag.ar;
 
 public final class Tag {
-  static final String[] ids = {"110010100", "101111010"};
+  static final String[] ids = {
+    "110010100",
+    "101111010",
+    "000101011",
+    "001000110",
+    "000001111",
+    "000011110",
+    "000111001",
+    "001100011"
+  };
 
   static boolean dark(int x, int y, int id) {
     if (x == 0 || y == 0 || x == 6 || y == 6) return true;
@@ -13,6 +22,16 @@ public final class Tag {
   }
 
   static boolean find(byte[] pixels, int w, int h, int id, int rotation) {
+    return identify(pixels, w, h, rotation) == id;
+  }
+
+  static final int[] codes = new int[512];
+
+  static {
+    for (int i = 0; i < ids.length; i++) codes[Integer.parseInt(ids[i], 2)] = i + 1;
+  }
+
+  static int identify(byte[] pixels, int w, int h, int rotation) {
     for (float size = 3; size < h / 8.6f; size *= 1.085f) {
       for (int a = -2; a <= 2; a++) {
         double angle = a * .14;
@@ -32,6 +51,7 @@ public final class Tag {
             if (max - min < 55) continue;
             int th = (min + max) / 2;
             boolean ok = true;
+            int bits = 0;
             outer:
             for (int y = -3; y <= 3; y++)
               for (int x = -3; x <= 3; x++) {
@@ -40,16 +60,18 @@ public final class Tag {
                         & 255;
                 int xx = rotation == 90 ? -y : rotation == 270 ? y : rotation == 180 ? -x : x,
                     yy = rotation == 90 ? x : rotation == 270 ? -x : rotation == 180 ? -y : y;
-                if ((v < th) != dark(3 + xx, 3 + yy, id)) {
+                if (Math.abs(xx) <= 1 && Math.abs(yy) <= 1) {
+                  if (v < th) bits |= 1 << (8 - ((yy + 1) * 3 + xx + 1));
+                } else if ((v < th) != (Math.abs(xx) == 3 || Math.abs(yy) == 3)) {
                   ok = false;
                   break outer;
                 }
               }
-            if (ok) return true;
+            if (ok && codes[bits] != 0) return codes[bits] - 1;
           }
       }
     }
-    return false;
+    return -1;
   }
 
   static boolean color(byte[] frame, int w, int h, int id) {
