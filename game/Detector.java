@@ -18,6 +18,49 @@ final class Detector {
   private long next;
   private volatile long result;
 
+  private final TeamLook.Scan scan = new TeamLook.Scan();
+  private volatile long scanUntil;
+  private volatile byte[] captured;
+  private volatile long teamResult;
+  private int previous = -1;
+
+  void scan(long now) {
+    if (now > scanUntil && captured == null) scanUntil = now + 5000;
+  }
+
+  byte[] captured() {
+    return captured;
+  }
+
+  String progress(long now) {
+    return captured != null
+        ? "Scan complete"
+        : now <= scanUntil ? "Hold steady   " + scan.count + " / 6" : "Center chest, tap SCAN";
+  }
+
+  int target(long now) {
+    long r = teamResult;
+    return now - (r >>> 8) < 210 ? (int) (r & 255) : 0;
+  }
+
+  void classify(Squad.State g, int z, long time) {
+    byte[] look = z == 0 ? null : TeamLook.sample(pixels, points[0][0]);
+    if (g.phase == Squad.WARM) {
+      if (captured == null && time <= scanUntil) captured = scan.add(z == Pose.BODY ? look : null);
+      else if (captured == null) scan.add(null);
+      return;
+    }
+    int id = TeamLook.match(look, g);
+    int value =
+        id < 0
+            ? 0
+            : !g.enemy(g.self, id)
+                ? 1
+                : previous >= 0 && g.enemy(g.self, previous) ? 32 + 2 * id + z - 1 : 0;
+    previous = id;
+    teamResult = (time << 8) | value;
+  }
+
   Detector(AssetManager assets) {
     worker.execute(
         () -> {
@@ -35,7 +78,7 @@ final class Detector {
         });
   }
 
-  void submit(byte[] nv, int w, int h, int rotation, long t, boolean reduced) {
+  void submit(byte[] nv, int w, int h, int rotation, long t, boolean reduced, Squad.State group) {
     if (busy || failed || t < next) return;
     busy = true;
     next = t + (reduced ? 125 : 70);
@@ -44,10 +87,13 @@ final class Detector {
         () -> {
           try {
             model.run(pixels, points);
-            result = (t << 2) | Pose.zone(points[0][0]);
+            int z = Pose.zone(points[0][0]);
+            if (group != null && group.teamAI()) classify(group, z, t);
+            result = (t << 2) | z;
           } catch (RuntimeException | LinkageError err) {
             failed = true;
             result = 0;
+            teamResult = 0;
           } finally {
             busy = false;
           }

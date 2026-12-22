@@ -7,11 +7,27 @@ import java.util.concurrent.*;
 
 // One authoritative host. All socket writes and state changes run on the room queue.
 final class Squad {
-  static final int PORT = 37830, MAGIC = 0x4f463130, WAIT = 0, WARM = 1, LIVE = 2, DONE = 3;
-  static final int BADGE = 0, COLOR = 1, AI = 2, READY = 20, PING = 21;
+  static final int PORT = 37830, MAGIC = 0x4f463131, WAIT = 0, WARM = 1, LIVE = 2, DONE = 3;
+  static final int BADGE = 0, COLOR = 1, AI = 2, READY = 20, PING = 21, SCAN = 22;
 
   static final class State {
     int kind, target, phase, self;
+    final byte[][] looks = new byte[8][];
+
+    boolean teamAI() {
+      return target == AI && kind != 0;
+    }
+
+    int partner() {
+      return self ^ 1;
+    }
+
+    int readyCount() {
+      int n = 0;
+      for (boolean b : ready) if (b) n++;
+      return n;
+    }
+
     final String[] names = new String[8];
     final int[] points = new int[8];
     final boolean[] ready = new boolean[8];
@@ -42,7 +58,7 @@ final class Squad {
     }
 
     String slot(int i) {
-      return (target == BADGE ? "#" + (i + 1) + " " : "") + team(i);
+      return (target == BADGE || teamAI() ? "#" + (i + 1) + " " : "") + team(i);
     }
 
     int count() {
@@ -108,6 +124,10 @@ final class Squad {
         d.writeUTF(names[i] == null ? "" : names[i]);
         d.writeByte(points[i]);
         d.writeBoolean(ready[i]);
+        if (teamAI()) {
+          d.writeBoolean(looks[i] != null);
+          if (looks[i] != null) d.write(looks[i]);
+        }
       }
     }
 
@@ -124,6 +144,10 @@ final class Squad {
         if (!n.isEmpty()) s.names[i] = clean(n);
         s.points[i] = d.readUnsignedByte();
         s.ready[i] = d.readBoolean();
+        if (s.teamAI() && d.readBoolean()) {
+          s.looks[i] = new byte[TeamLook.LENGTH];
+          d.readFully(s.looks[i]);
+        }
       }
       return s;
     }
@@ -132,6 +156,7 @@ final class Squad {
       State r = new State(kind, target);
       r.phase = phase;
       r.self = self;
+      System.arraycopy(looks, 0, r.looks, 0, 8);
       System.arraycopy(names, 0, r.names, 0, 8);
       System.arraycopy(points, 0, r.points, 0, 8);
       System.arraycopy(ready, 0, r.ready, 0, 8);
@@ -196,7 +221,8 @@ final class Squad {
         () -> {
           if (closed) return;
           if (host) {
-            if (s.phase == WARM && System.nanoTime() - warm > 20000000000L) {
+            if (s.phase == WARM
+                && System.nanoTime() - warm > (s.teamAI() ? 180000000000L : 20000000000L)) {
               error("Camera timeout. Start a new room.");
               return;
             }
@@ -270,9 +296,15 @@ final class Squad {
         int v = d.readUnsignedByte();
         if (v == PING) continue;
         if (host) {
+          byte[] look = v == SCAN ? new byte[TeamLook.LENGTH] : null;
+          if (look != null) d.readFully(look);
           post(
               () -> {
-                for (int i = 1; i < 8; i++) if (peers[i] == x) command(i, v);
+                for (int i = 1; i < 8; i++)
+                  if (peers[i] == x) {
+                    if (look != null) register(i, look);
+                    else command(i, v);
+                  }
               });
         } else if (v == 1) {
           State snap = State.read(d);
@@ -375,8 +407,32 @@ final class Squad {
         });
   }
 
+  void scan(byte[] look) {
+    if (look == null || look.length != TeamLook.LENGTH) return;
+    post(
+        () -> {
+          if (host) register(0, look);
+          else if (upstream != null)
+            try {
+              DataOutputStream d = new DataOutputStream(upstream.getOutputStream());
+              d.writeByte(SCAN);
+              d.write(look);
+              d.flush();
+            } catch (IOException e) {
+              drop(upstream);
+            }
+        });
+  }
+
+  private void register(int id, byte[] look) {
+    if (!s.teamAI() || s.phase != WARM || s.ready[id]) return;
+    s.looks[id ^ 1] = look.clone();
+    command(id, READY);
+  }
+
   private void command(int id, int v) {
     if (s.phase == WARM && v == READY && !s.ready[id]) {
+      if (s.teamAI() && s.looks[id ^ 1] == null) return;
       s.ready[id] = true;
       boolean all = true;
       for (int i = 0; i < 8; i++) if (s.names[i] != null && !s.ready[i]) all = false;
@@ -385,11 +441,15 @@ final class Squad {
       return;
     }
     if (s.phase != LIVE) return;
-    if (s.target == BADGE ? !s.enemy(id, v) : v != 8 && (s.target != AI || v != 9)) return;
+    boolean head = v == 9;
+    if (s.teamAI()) {
+      if (v < 32 || v >= 48 || !s.enemy(id, (v - 32) / 2)) return;
+      head = (v & 1) == 1;
+    } else if (s.target == BADGE ? !s.enemy(id, v) : v != 8 && (s.target != AI || v != 9)) return;
     long now = System.nanoTime();
     if (last[id] != 0 && now - last[id] < 300000000L) return;
     last[id] = now;
-    s.points[id] += Math.min(s.goal() - s.score(id), v == 9 ? 2 : 1);
+    s.points[id] += Math.min(s.goal() - s.score(id), head ? 2 : 1);
     if (s.score(id) >= s.goal()) s.phase = DONE;
     publish();
   }

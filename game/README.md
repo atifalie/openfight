@@ -1,20 +1,24 @@
-# OpenFight · Android playtest 0.10
+# OpenFight · Android playtest 0.11
 
 [Install the APK](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Download the optional printable badges](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/pulse-tag/Badges.html)
 
-Android 8 or later, landscape. The test APK updates OpenFight 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
+Android 8 or later, landscape. The test APK updates OpenFight 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
 
 ## Multiplayer
 
-Install 0.10 on every phone and connect to the same trusted Wi-Fi. Close Live Range with **×**, then open **Multiplayer**. Choose a format and target type, tap **Host** and share the eight-digit code shown next to the host’s Wi-Fi address. Guests tap **Join with room code**. Pick a callsign in View Career before joining. The host starts the round when everyone is present. Scoring waits for all cameras.
+Install 0.11 on every phone and connect to the same trusted Wi-Fi. Close Live Range with **×**, then open **Multiplayer**. Choose a format and target type, tap **Host** and share the eight-digit code shown next to the host’s Wi-Fi address. Guests tap **Join with room code**. Pick a callsign in View Career before joining. The host starts the round when everyone is present. Scoring waits for all cameras.
 
 | Format | Players | Winning score | Targets |
 |---|---|---|---|
-| 2v2 | 4 | 20 per team | Team shirts or numbered badges |
-| 4v4 | 8 | 40 per team | Team shirts or numbered badges |
+| 2v2 | 4 | 20 per team | AI, team shirts or numbered badges |
+| 4v4 | 8 | 40 per team | AI, team shirts or numbered badges |
 | Free For All | 2–8 | 10 individually | AI or numbered badges |
 
-Teams alternate Red and Blue by slot, starting with the host on Red. Wear the assigned color or [print the numbered badge sheet](../downloads/Team-Badges.html) and wear the number shown in the lobby. Keep the badge flat, upright and in good light. Shirt mode checks the opposite color and can mistake objects for shirts. Badge mode rejects your own ID, unoccupied slots and teammates. AI Free For All awards two points for a head tag and one for a body tag. Keep only one willing participant in view. Other group modes award one point per tag.
+**AI teams (default)** — Red and Blue are team names. Wear ordinary clothes. Choose **AI Player** and use 0.11 on every phone. After the host starts, pair up by lobby numbers (1 with 2, 3 with 4, 5 with 6, 7 with 8). Each person scans just the partner named on their screen. Center their chest, keep both shoulders and upper torso visible, tap **Scan**, and hold steady for six clear samples. Tap again if the five-second scan expires. Every player must scan within three minutes. Tap the top score to see your own slot.
+
+MoveNet locates one person at a time. The game samples the colors of six clothing regions and shares an 18-byte summary per player with the room for this match. Camera frames stay on the device. There is no face identification. Keep only the intended participant in view. Similar outfits, shadows, different phone cameras or covered clothing can prevent tags or cause mistaken matches. The HUD shows **Teammate** or **Unclear** for blocked tags. The host rejects friendly slot IDs. In AI modes a body tag earns one point and a head tag earns two. Free For All needs no team scan.
+
+**Optional alternatives** — Tap Target to switch modes. Shirt mode checks the opposite team color and can mistake objects for shirts. For badge mode, [print the numbered badge sheet](../downloads/Team-Badges.html) and wear the assigned number flat and upright. A shirt or badge tag earns one point.
 
 Tap the top score to see the roster and tap again to return. Each personal point earns 5 XP and a win adds 50 XP. Group wins appear in Career. A disconnect during a match cancels the round. Rehost to play again.
 
@@ -24,7 +28,7 @@ Tap the top score to see the roster and tap again to return. Each personal point
 
 **AI practice** — From Live Range, tap **1v1 Duel → AI Practice**. Keep one willing participant in view, with both shoulders visible. Center the crosshair and wait for BODY or HEAD before firing. Practice counts successful tags, one per shot.
 
-**AI duel** — Use 0.10 on both phones. Tap the target selector until **AI Player** appears, then host on a trusted Wi-Fi network. Join with the host’s room code. A body tag scores one point and a head tag scores two, capped at ten. No colored shirt or badge is needed in this mode.
+**AI duel** — Use 0.11 on both phones. Tap the target selector until **AI Player** appears, then host on a trusted Wi-Fi network. Join with the host’s room code. A body tag scores one point and a head tag scores two, capped at ten. No colored shirt or badge is needed in this mode.
 
 AI estimates pose within a square centered on the crosshair. It cannot tell opponents from bystanders or images of people. Use it only in a clear, private play area. Low light, cropped shoulders, multiple people and quick turns can cause incorrect tags. Camera images stay on this device. The worker skips frames while busy and ignores results older than 210 ms. If the detector is unavailable, use shirt or badge mode.
 
@@ -48,7 +52,7 @@ Grant camera permission on launch to enter Live Range. Aim at a red or blue obje
 
 ## Limitations
 
-Camera images stay on the device. Duels use TCP 37829 and group rooms use TCP 37830. Devices exchange callsigns, readiness, heartbeats, tag claims and scores. The host checks game state, cooldowns and badge team membership, but trusts camera detections. Codes encode the private address and are reusable. No accounts, encryption or anti-cheat. Avoid public networks. Client isolation on guest Wi-Fi can prevent pairing. To reconnect, rehost. A similarly colored object can trigger a shirt hit. Badge mode checks a specific pattern, so print upright, keep flat and use even light. Copies of a badge also work. No real-phone performance guarantee.
+Camera images stay on the device. Duels use TCP 37829 and group rooms use TCP 37830. Devices exchange callsigns, readiness, heartbeats, tag claims and scores. The host checks game state, cooldowns and reported team membership, but trusts camera detections. Codes encode the private address and are reusable. No accounts, encryption or anti-cheat. Avoid public networks. Client isolation on guest Wi-Fi can prevent pairing. To reconnect, rehost. A similarly colored object can trigger a shirt hit. Badge mode checks a specific pattern, so print upright, keep flat and use even light. Copies of a badge also work. No real-phone performance guarantee.
 
 ## Model and runtime
 

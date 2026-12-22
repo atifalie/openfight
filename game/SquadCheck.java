@@ -47,6 +47,11 @@ final class SquadCheck implements Squad.Listener {
       for (SquadCheck p : a) {
         waitFor(() -> p.state.phase == Squad.WARM);
         p.link.send(Squad.READY);
+        if (p.state.teamAI()) {
+          byte[] sample = new byte[TeamLook.LENGTH];
+          sample[0] = (byte) (p.state.partner() + 1);
+          p.link.scan(sample);
+        }
       }
       for (SquadCheck p : a) waitFor(() -> p.state.phase == Squad.LIVE);
       SquadCheck extra = open(-1, 0, "Late");
@@ -54,6 +59,18 @@ final class SquadCheck implements Squad.Listener {
         waitFor(() -> extra.error != null);
       } finally {
         extra.link.close();
+      }
+      if (h.state.teamAI()) {
+        for (SquadCheck p : a)
+          for (int j = 0; j < n; j++)
+            if (p.state.looks[j][0] != j + 1) throw new AssertionError("wrong slot");
+        h.link.send(8);
+        h.link.send(9);
+        h.link.send(32);
+        h.link.send(36);
+        h.link.send(37);
+        Thread.sleep(100);
+        if (h.state.lead() != 0) throw new AssertionError("friendly or anonymous tag");
       }
       if (t == Squad.BADGE) {
         h.link.send(0);
@@ -65,9 +82,10 @@ final class SquadCheck implements Squad.Listener {
       for (int i = 0; i < goal; ) {
         int shooter = k == 0 ? 1 : (i % k) * 2;
         int tag = t == Squad.BADGE ? (k == 0 ? 0 : 1) : t == Squad.AI ? 9 : 8;
+        if (h.state.teamAI()) tag = i < 2 ? 34 : 35;
         a[shooter].link.send(tag);
         if (i == 0) a[shooter].link.send(tag); // duplicate within the cooldown
-        i += t == Squad.AI ? 2 : 1;
+        i += tag == 35 || tag == 9 ? 2 : 1;
         final int score = i;
         waitFor(() -> h.state.score(shooter) == score);
         if (i < goal && (k == 0 || i % k == 0)) Thread.sleep(325);
@@ -84,6 +102,8 @@ final class SquadCheck implements Squad.Listener {
   }
 
   public static void main(String[] args) throws Exception {
+    run(2, 2, 4);
+    run(4, 2, 8);
     run(2, 0, 4);
     run(2, 1, 4);
     run(4, 0, 8);
