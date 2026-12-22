@@ -58,6 +58,7 @@ public class Arena extends Activity implements SensorEventListener {
     }
     getWindow().addFlags(128);
     home("");
+    if (b == null || checkSelfPermission("android.permission.CAMERA") == 0) request(3);
   }
 
   int dp(int n) {
@@ -113,8 +114,9 @@ public class Arena extends Activity implements SensorEventListener {
     gun = prefs.getInt("gun", 0);
     sound = prefs.getBoolean("sound", true);
     musicOn = prefs.getBoolean("music", true);
-    aim = prefs.getBoolean("aim", false);
-    ar = prefs.getBoolean("ar", false);
+    aim = prefs.getBoolean("cameraAim", true);
+    ar = true;
+    shirt = true;
     pool = new SoundPool.Builder().setMaxStreams(10).build();
     try {
       for (int i = 0; i < 8; i++)
@@ -138,8 +140,14 @@ public class Arena extends Activity implements SensorEventListener {
     if (sound) pool.play(sounds[n], .77f, .77f, 1, 0, 1);
   }
 
+  boolean resumeRange;
+
   public void onResume() {
     super.onResume();
+    if (resumeRange) {
+      resumeRange = false;
+      if (checkSelfPermission("android.permission.CAMERA") == 0) launch(3);
+    }
     if (music != null && musicOn) music.start();
   }
 
@@ -200,9 +208,11 @@ public class Arena extends Activity implements SensorEventListener {
             13,
             ice)
         .setShadowLayer(6, 0, 1, ink);
-    button("CAMPAIGN", lime, () -> missions(false));
+    button("OPEN CAMERA", lime, () -> request(3));
+    button("CAMERA DUEL   /   1v1", 0xe51a3545, this::duel);
+    button("CAMPAIGN", 0xe51a3545, () -> missions(false));
     button("SURVIVAL", 0xe51a3545, () -> missions(true));
-    button("WI-FI DUEL", 0xe51a3545, this::duel);
+
     button("ARMORY   /   SETTINGS", 0xe51a3545, this::settings);
   }
 
@@ -245,7 +255,7 @@ public class Arena extends Activity implements SensorEventListener {
         0xff193849,
         () -> {
           ar = !ar;
-          prefs.edit().putBoolean("ar", ar).apply();
+
           missions(infinite);
         });
     button("DEPLOY   •   " + Battle.guns[gun], lime, this::startSolo);
@@ -296,7 +306,7 @@ public class Arena extends Activity implements SensorEventListener {
         0xff193849,
         () -> {
           aim = !aim;
-          prefs.edit().putBoolean("aim", aim).apply();
+          prefs.edit().putBoolean("cameraAim", aim).apply();
           settings();
         });
     button(
@@ -357,9 +367,9 @@ public class Arena extends Activity implements SensorEventListener {
     label(
         shirt
             ? "Host wears solid red, guest wears solid blue. Avoid similar colors nearby. Color"
-                  + " detection can misidentify objects."
+                + " detection can misidentify objects."
             : "Print the OpenFight badges. Host wears A, guest wears B. Keep them upright and"
-                  + " flat.",
+                + " flat.",
         16,
         ice);
     label(
@@ -435,12 +445,17 @@ public class Arena extends Activity implements SensorEventListener {
 
   void launch(int m) {
     mode = m;
-    if (m == 0) {
+    if (m == 0 || m == 3) {
       play();
       return;
     }
     menu.removeAllViews();
-    label(m == 1 ? "HOST   /   A" : "JOIN   /   B", 32, lime);
+    label(
+        m == 1
+            ? (shirt ? "HOST   /   RED" : "HOST   /   A")
+            : (shirt ? "JOIN   /   BLUE" : "JOIN   /   B"),
+        32,
+        lime);
     if (m == 1) {
       String ips = "";
       try {
@@ -612,6 +627,12 @@ public class Arena extends Activity implements SensorEventListener {
             && sensor != null
             && sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
     if (mode == 0 && !ar) return;
+    ui.postDelayed(
+        () -> {
+          if (epoch == e && playing && frame == 0)
+            home("No camera frames. Close other camera apps and tap Open Camera.");
+        },
+        8000);
     surface
         .getHolder()
         .addCallback(
@@ -623,7 +644,10 @@ public class Arena extends Activity implements SensorEventListener {
               public void surfaceChanged(SurfaceHolder h, int f, int w, int height) {}
 
               public void surfaceDestroyed(SurfaceHolder h) {
-                bg.post(() -> release());
+                bg.post(
+                    () -> {
+                      if (epoch == e) release();
+                    });
               }
             });
   }
@@ -669,6 +693,7 @@ public class Arena extends Activity implements SensorEventListener {
           });
       final int opponent = mode == 1 ? 1 : 0;
       final boolean duel = mode != 0;
+      final boolean range = mode == 3;
       cam.setPreviewCallbackWithBuffer(
           new Camera.PreviewCallback() {
             long then = now();
@@ -686,9 +711,11 @@ public class Arena extends Activity implements SensorEventListener {
               }
               if (duel)
                 seen =
-                    (shirt
-                            ? Tag.color(data, w, h, opponent)
-                            : Tag.find(data, w, h, opponent, info.orientation))
+                    (range
+                            ? (Tag.color(data, w, h, 0) || Tag.color(data, w, h, 1))
+                            : shirt
+                                ? Tag.color(data, w, h, opponent)
+                                : Tag.find(data, w, h, opponent, info.orientation))
                         ? t
                         : 0;
               c.addCallbackBuffer(data);
@@ -734,7 +761,10 @@ public class Arena extends Activity implements SensorEventListener {
   }
 
   public void onStop() {
-    if (mode >= 0) home("Session ended while in background.");
+    if (mode == 3) {
+      resumeRange = true;
+      home("");
+    } else if (mode >= 0) home("Session ended while in background.");
     super.onStop();
   }
 
@@ -888,7 +918,7 @@ public class Arena extends Activity implements SensorEventListener {
     }
 
     void weapon(Canvas c, float w, float h, long t) {
-      int k = mode == 0 ? gun : 0;
+      int k = mode == 0 || mode == 3 ? gun : 0;
       float rec = Math.max(0, 1 - (t - flash) / 130f),
           down =
               game.reload > 0 ? (float) Math.sin(Math.PI * game.reload * 1000 / Battle.load[k]) : 0;
@@ -942,13 +972,16 @@ public class Arena extends Activity implements SensorEventListener {
 
     void fire(long t) {
       if (mode != 0) {
-        if (frame == 0 || t - last < 400 || t - frame > 800) return;
+        if (frame == 0 || t - last < (mode == 3 ? Battle.delay[gun] : 400) || t - frame > 800)
+          return;
         last = flash = t;
-        fx(0);
+        shots++;
+        fx(mode == 3 ? gun : 0);
         if (locked()) {
           hit = t;
           fx(5);
-          if (mode == 1) point(true);
+          if (mode == 3) me++;
+          else if (mode == 1) point(true);
           else send(200);
         }
         return;
@@ -1023,6 +1056,7 @@ public class Arena extends Activity implements SensorEventListener {
                   red);
           }
       }
+      if (mode == 3 && held) fire(t);
       weapon(c, w, h, t);
       float x = tx * w, y = ty * h;
       if (t - flash < 94) {
@@ -1053,6 +1087,29 @@ public class Arena extends Activity implements SensorEventListener {
           line(c, x + dp(10), y + dp(10), x + dp(19), y + dp(19), lime, dp(3));
           c.restore();
         }
+      if (mode == 3) {
+        box(c, 0, 0, w, dp(106), 0xe3071520);
+        txt(c, "×", dp(28), dp(45), 24, white);
+        txt(c, "LIVE RANGE    " + me + " / " + shots, u, dp(42), 18, white);
+        txt(
+            c,
+            frame == 0 || t - frame > 950
+                ? "Starting rear camera…"
+                : locked() ? "LOCKED   •   " + fps + " FPS" : "Aim at a red or blue object",
+            u,
+            dp(71),
+            15,
+            col);
+        txt(c, "Stand still   •   Hold FIRE to shoot", u, dp(92), 13, ice);
+        float cy = h - dp(71), rad = Math.min(w * .10f, dp(40));
+        box(c, dp(12), cy - dp(29), w * .36f, cy + dp(29), lime);
+        txt(c, "1v1 DUEL", w * .18f + dp(6), cy + dp(5), 15, navy);
+        box(c, w * .38f, cy - dp(29), w * .66f, cy + dp(29), 0xe6071520);
+        txt(c, "DRONES", w * .52f, cy + dp(5), 14, white);
+        control(c, w * .84f, cy, rad * 1.2f, "FIRE", lime);
+        if (playing) postInvalidateOnAnimation();
+        return;
+      }
       box(c, 0, 0, w, dp(89), 0xe3071520);
       txt(c, solo ? "Ⅱ" : "×", dp(28), dp(45), 22, white);
       txt(
@@ -1158,6 +1215,23 @@ public class Arena extends Activity implements SensorEventListener {
           pause = true;
           held = false;
           invalidate();
+        }
+        return true;
+      }
+      if (mode == 3) {
+        if (Math.abs(b - (h - dp(71))) < dp(38) && a < w * .67f) {
+          held = false;
+          stopGame();
+          mode = -1;
+          if (a < w * .37f) duel();
+          else {
+            ar = true;
+            infinite = false;
+            startSolo();
+          }
+        } else {
+          held = true;
+          fire(now());
         }
         return true;
       }

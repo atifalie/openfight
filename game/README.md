@@ -1,10 +1,12 @@
-# OpenFight · Android playtest 0.2
+# OpenFight · Android playtest 0.3
 
 [Install the APK](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Download the optional printable badges](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/pulse-tag/Badges.html)
 
-Android 8 or later, portrait. The test APK updates Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
+Android 8 or later, portrait. The test APK updates OpenFight 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
 
 ## Play
+
+Grant camera permission on launch to enter Live Range. Aim at a red or blue object and hold FIRE. The counter shows hits and shots. Tap **1v1 Duel** for Wi-Fi play or **Drones** for the camera campaign. Tap × for the hangar. If access was denied, enable Camera in Android app settings and tap Open Camera. The illustrated arena is optional in mission settings.
 
 - **Campaign** has five sectors. Clear two drone waves and beat the boss to advance. Later bosses move faster and call reinforcements. Finish Last Signal to complete the campaign.
 - **Survival** keeps adding waves until you run out of health. Best scores, unlocked sectors, kills, purchases and credits persist on this device. Each destroyed drone earns 10 credits. Leaving mid-round keeps kills and credits, but ends that run.
@@ -20,6 +22,6 @@ Only the two-player duel uses networking. Images are processed on device. TCP 37
 
 From this directory use JDK 21, Android SDK platform 36, build tools 36.0.0 and zip. Set JAVA_HOME and ANDROID_HOME. Run `bash test.sh` for deterministic JVM checks, then `bash build.sh` for `build/OpenFight.apk`. The script creates a local test keystore, excluded from Git. Locally built versions signed with another key require uninstalling the previous build, which clears local progress. For public release use a secure production signing workflow. Music and effects are included. Regenerate optionally with Python, NumPy and ffmpeg via `mkdir -p build && python3 score.py`.
 
-## Simulated Android screenshots
+## Optional arena and hangar (simulated Android)
 
 <img src="screens/home.png" width="280" alt="OpenFight hangar"> <img src="screens/game.png" width="280" alt="Orbital yard gameplay">
