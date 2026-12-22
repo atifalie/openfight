@@ -1,12 +1,16 @@
-# OpenFight · Android playtest 0.4
+# OpenFight · Android playtest 0.5
 
 [Install the APK](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Download the optional printable badges](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/pulse-tag/Badges.html)
 
-Android 8 or later, landscape. The test APK updates OpenFight 0.3, 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
+Android 8 or later, landscape. The test APK updates OpenFight 0.4, 0.3, 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
 
 ## Play
 
-Hold your phone horizontally. Toggle **AIM** with your left thumb, then hold **FIRE** on the right. Tap **RELOAD** or the ammunition count to reload early. The magazine also reloads automatically when empty. All three loadouts share a high-detail 2D rifle with different firing rates, sounds, recoil and ammunition. The sight provides a centered reticle without digital zoom.
+In landscape, tap **AIM** to toggle the sight. For press-and-hold aiming, tap **× → Armory / Settings → Aim Button** and select **Hold**. The choice persists. Use a second finger for **FIRE**. Releasing one control leaves the other active.
+
+Tap **L** or **R** to lean the weapon, hands and optic together. Tap the active side again to center. The red dot remains aligned to the camera. Lean changes the weapon pose only. Your phone determines what the camera can see.
+
+Tap **RELOAD** or the ammo counter to change magazines. Empty magazines reload automatically. All three loadouts use one articulated 3D carbine with different fire rates, recoil, magazine sizes and reload timing. The bolt, casing, support hand and magazine animate independently. The sight has no digital zoom.
 
 Grant camera permission on launch to enter Live Range. Aim at a red or blue object and hold FIRE. The counter shows hits and shots. Tap **1v1 Duel** for Wi-Fi play or **Drones** for the camera campaign. Tap × for the hangar. If access was denied, enable Camera in Android app settings and tap Open Camera. The training yard is optional in mission settings.
 
@@ -24,8 +28,14 @@ Only the two-player duel uses networking. Images are processed on device. TCP 37
 
 From this directory use JDK 21, Android SDK platform 36, build tools 36.0.0 and zip. Set JAVA_HOME and ANDROID_HOME. Run `bash test.sh` for deterministic JVM checks, then `bash build.sh` for `build/OpenFight.apk`. The script creates a local test keystore, excluded from Git. Locally built versions signed with another key require uninstalling the previous build, which clears local progress. For public release use a secure production signing workflow. Music and effects are included. Regenerate optionally with Python, NumPy and ffmpeg via `mkdir -p build && python3 score.py`.
 
-## Training yard, red-dot sight and hangar (simulated Android)
+## Renderer
 
-<img src="screens/home.png" width="480" alt="OpenFight hangar"> <img src="screens/game.png" width="480" alt="Orbital yard gameplay">
+The included carbine mesh uses 11 floats per vertex for position, normal, color, animated part ID and material. Regenerate with Python and NumPy via `python3 mesh.py`. The OpenGL ES renderer runs on its own thread and only queues the newest pose. The camera, targets, transparent weapon layer and touch controls are composited on the phone.
 
-<img src="screens/aim.png" width="480" alt="Red-dot sight in training yard">
+## Training yard previews
+
+Simulated Android interface with the same mesh and shaders rendered offscreen via Mesa GLES. Physical phone tests remain pending.
+
+![Carbine](screens/game.png)
+![Red-dot sight](screens/aim.png)
+![Reload](screens/reload.png)

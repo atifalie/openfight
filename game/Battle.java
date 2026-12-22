@@ -10,7 +10,7 @@ final class Battle {
   static final int[] mag = {18, 36, 6},
       delay = {172, 85, 500},
       damage = {3, 2, 10},
-      load = {1050, 1350, 1600};
+      load = {1610, 1460, 1840};
 
   static class Bot {
     int kind, hp, max;
