@@ -41,3 +41,20 @@ for index,clicks in enumerate([[(0,560),(.063,211)],[(0,364),(.051,810)],[(0,260
  for a,f in clicks:
   x+=np.roll((rng.normal(size=sr)*.52+.31*tone(f,t)+.22*tone(f*3.71,t))*np.exp(-t*92),int(a*sr))
  write("fx"+str(index+8),x[:sr//4])
+# Short, layered transients and pitch-dependent reflections for each loadout.
+for k,(base,decay,tailTime) in enumerate([(82,28,7.8),(121,43,12.4),(59,21,5.4)]):
+ n=rng.normal(size=sr)
+ def band(width):
+  return np.convolve(n,np.hanning(width)/np.sqrt(width*.38),'same')
+ thud=np.sin(2*np.pi*(base*t+3.8*(1-np.exp(-58*t))))
+ shot=(n-band(8)*.28)*1.7*np.exp(-128*t)+(.96*band(24)+.77*thud)*np.exp(-t*decay)+.47*band(76)*np.exp(-t*tailTime)
+ for off,gain in [(.037,.24),(.079,.11),(.133,.07),(.226,.055)]:
+  shot+=np.roll(shot,int(sr*off))*gain
+ shot+=np.roll((tone(985+93*k,t)*.25+n*.26)*np.exp(-92*t),int(sr*(.071 if k!=1 else .045)))
+ write('fx'+str(k),shot)
+ for j,tones in enumerate([[(0,448),(.055,227)],[(0,285),(.037,731)],[(0,244),(.089,583)]]):
+  clip=t*0
+  for off,f in tones:
+   f*=[1,1.32,.78][k]
+   clip+=np.roll((n*.33+band(10)*.43+tone(f,t)*.42+tone(f*3.81,t)*.15)*np.exp(-t*(75-8*k)),int(sr*off))
+  write('fx'+str(8+3*k+j),clip[:sr//4])

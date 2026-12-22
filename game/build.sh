@@ -8,7 +8,7 @@ jar=$sdk/platforms/android-36/android.jar
 mkdir -p build/classes
 "$b/aapt2" compile --dir res -o build/res.zip
 "$b/aapt2" link -A assets -0 ogg -I "$jar" --manifest AndroidManifest.xml -o build/base.apk build/res.zip
-javac -source 8 -target 8 -bootclasspath "$jar:$b/core-lambda-stubs.jar" -d build/classes Arena.java Tag.java Battle.java WeaponView.java
+javac -source 8 -target 8 -bootclasspath "$jar:$b/core-lambda-stubs.jar" -d build/classes Arena.java Tag.java Battle.java WeaponView.java Performance.java
 "$b/d8" --lib "$jar" --min-api 26 --output build build/classes/pk/pulsetag/ar/*.class
 cd build
 zip -q base.apk classes.dex

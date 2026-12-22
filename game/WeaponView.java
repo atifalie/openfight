@@ -15,24 +15,50 @@ import java.nio.charset.StandardCharsets;
 
 final class WeaponView extends TextureView implements TextureView.SurfaceTextureListener {
   private Render render;
+  private final int loadout, quality;
+  private static final String[] files = {"kestrel.mesh", "wasp.mesh", "hammer.mesh"};
+  volatile int heightLimit, limit = 60;
+  int presentedFps;
+  private int shown;
+  private long meter, submitted;
+
+  void setBudget(int height, int fps) {
+    limit = fps;
+    if (heightLimit != height) {
+      heightLimit = height;
+      if (render != null) resize(render, getWidth(), getHeight());
+    }
+  }
+
+  private void resize(Render r, int w, int h) {
+    if (w <= 0 || h <= 0) return;
+    int outH = Math.min(heightLimit, h), outW = Math.round(w * (outH / (float) h));
+    r.tex.setDefaultBufferSize(outW, outH);
+    r.w = outW;
+    r.h = outH;
+  }
+
   private final Runnable error;
 
-  WeaponView(Context c, Runnable error) {
+  WeaponView(Context c, int gun, int level, Runnable error) {
     super(c);
     this.error = error;
+    loadout = gun;
+    quality = level;
+    heightLimit = Performance.renderHeights[level];
     setOpaque(false);
     setSurfaceTextureListener(this);
   }
 
   public void onSurfaceTextureAvailable(SurfaceTexture s, int w, int h) {
     render = new Render(s, w, h);
+    resize(render, w, h);
     render.start();
   }
 
   public void onSurfaceTextureSizeChanged(SurfaceTexture s, int w, int h) {
     if (render != null) {
-      render.w = w;
-      render.h = h;
+      resize(render, w, h);
     }
   }
 
@@ -44,7 +70,15 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
     return false;
   }
 
-  public void onSurfaceTextureUpdated(SurfaceTexture s) {}
+  public void onSurfaceTextureUpdated(SurfaceTexture s) {
+    long now = android.os.SystemClock.elapsedRealtime();
+    if (meter == 0) meter = now;
+    else if (++shown > 0 && now - meter >= 1000) {
+      presentedFps = Math.round(shown * 1000f / (now - meter));
+      shown = 0;
+      meter = now;
+    }
+  }
 
   void pose(
       float aim,
@@ -54,8 +88,14 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
       float reload,
       float strength,
       float x,
-      float y) {
-    if (render != null) render.update(aim, lean, time, age, reload, strength, x, y);
+      float y,
+      float sx,
+      float sy) {
+    long tick = android.os.SystemClock.elapsedRealtimeNanos();
+    if (render == null) return;
+    if (age > .03f && tick - submitted < 1000000000L / limit - 1600000L) return;
+    submitted = tick;
+    render.update(aim, lean, time, age, reload, strength, x, y, sx, sy);
   }
 
   private byte[] asset(String path) throws IOException {
@@ -70,7 +110,10 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
 
   private int shader(String file, int type) throws IOException {
     int s = glCreateShader(type);
-    glShaderSource(s, new String(asset(file), StandardCharsets.UTF_8));
+    glShaderSource(
+        s,
+        (quality < 2 ? "#define ECONOMY 1\n" : "")
+            + new String(asset(file), StandardCharsets.UTF_8));
     glCompileShader(s);
     int[] ok = new int[1];
     glGetShaderiv(s, GL_COMPILE_STATUS, ok, 0);
@@ -86,10 +129,10 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
     EGLDisplay display = EGL_NO_DISPLAY;
     EGLContext context = EGL_NO_CONTEXT;
     EGLSurface surface = EGL_NO_SURFACE;
-    int view, action, target, count;
+    int view, action, target, count, motion;
     boolean pending;
     volatile boolean stopped;
-    final float[] params = new float[8], frame = new float[8];
+    final float[] params = new float[10], frame = new float[10];
 
     Render(SurfaceTexture tex, int w, int h) {
       this.tex = tex;
@@ -122,7 +165,16 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
     }
 
     synchronized void update(
-        float a, float l, float t, float age, float reload, float strength, float x, float y) {
+        float a,
+        float l,
+        float t,
+        float age,
+        float reload,
+        float strength,
+        float x,
+        float y,
+        float sx,
+        float sy) {
       if (stopped) return;
       params[0] = a;
       params[1] = l;
@@ -132,6 +184,8 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
       params[5] = strength;
       params[6] = x;
       params[7] = y;
+      params[8] = sx;
+      params[9] = sy;
       if (!pending) {
         pending = true;
         queue.post(this);
@@ -195,14 +249,25 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
       glUniform1i(glGetUniformLocation(program, "atlas"), 0);
       glEnable(GL_BLEND);
       glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-      byte[] mesh = asset("carbine.mesh");
-      count = mesh.length / 44;
+      byte[] mesh = asset(files[loadout]);
       ByteBuffer data = ByteBuffer.allocateDirect(mesh.length).order(ByteOrder.nativeOrder());
       data.put(mesh);
       data.rewind();
+      int vertices = data.getInt();
+      count = data.getInt();
+      if (vertices < 1
+          || vertices > 65535
+          || count < 1
+          || count % 3 != 0
+          || mesh.length != 8 + vertices * 44 + count * 2)
+        throw new IOException("Invalid geometry");
       glGenBuffers(1, n, 0);
       glBindBuffer(GL_ARRAY_BUFFER, n[0]);
-      glBufferData(GL_ARRAY_BUFFER, mesh.length, data, GL_STATIC_DRAW);
+      glBufferData(GL_ARRAY_BUFFER, vertices * 44, data.slice(), GL_STATIC_DRAW);
+      data.position(8 + vertices * 44);
+      glGenBuffers(1, n, 0);
+      glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, n[0]);
+      glBufferData(GL_ELEMENT_ARRAY_BUFFER, count * 2, data.slice(), GL_STATIC_DRAW);
       int offset = 0;
       for (String name : new String[] {"pos", "normal", "paint", "flags"}) {
         int i = glGetAttribLocation(program, name);
@@ -210,6 +275,7 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
         glVertexAttribPointer(i, offset == 36 ? 2 : 3, GL_FLOAT, false, 44, offset);
         offset += 12;
       }
+      motion = glGetUniformLocation(program, "motion");
       view = glGetUniformLocation(program, "view");
       action = glGetUniformLocation(program, "event");
       target = glGetUniformLocation(program, "target");
@@ -221,7 +287,7 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
     public void run() {
       synchronized (this) {
         pending = false;
-        System.arraycopy(params, 0, frame, 0, 8);
+        System.arraycopy(params, 0, frame, 0, 10);
       }
       if (stopped || w <= 0 || h <= 0) return;
       glViewport(0, 0, w, h);
@@ -229,7 +295,8 @@ final class WeaponView extends TextureView implements TextureView.SurfaceTexture
       glUniform4f(view, w / (float) h, frame[0], frame[1], frame[2]);
       glUniform4f(action, frame[3], frame[4], frame[5], .041f);
       glUniform2f(target, frame[6], frame[7]);
-      glDrawArrays(GL_TRIANGLES, 0, count);
+      glUniform4f(motion, frame[8], frame[9], loadout, quality);
+      glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_SHORT, 0);
       if (!eglSwapBuffers(display, surface) && !stopped) fail(new IOException("EGL swap"));
     }
 

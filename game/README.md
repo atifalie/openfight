@@ -1,4 +1,4 @@
-# OpenFight · Android playtest 0.6
+# OpenFight · Android playtest 0.7
 
 [Install the APK](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Download the optional printable badges](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/pulse-tag/Badges.html)
 
@@ -10,7 +10,9 @@ In landscape, tap **AIM** to toggle the sight. For press-and-hold aiming, tap **
 
 Tap **L** or **R** to lean the weapon, hands and optic together. Tap the active side again to center. The red dot remains aligned to the camera. Lean changes the weapon pose only. Your phone determines what the camera can see.
 
-Tap **RELOAD** or the ammo counter to change magazines. Empty magazines reload automatically. All three loadouts use one articulated 3D carbine with different fire rates, recoil, magazine sizes and reload timing. The bolt, casing, support hand and magazine animate independently. The sight has no digital zoom.
+Open **Graphics** to choose Low, Medium, High or Ultra. The HUD reports camera callbacks (CAM) and weapon frames (3D) separately. The game requests up to 60 FPS where supported. Power saver and thermal limits target 30 FPS. A sustained camera rate below 24 FPS can trigger a lower preview resolution. Actual rates depend on lighting and device support.
+
+Tap **RELOAD** or the ammo counter to change magazines. Empty magazines reload automatically. Kestrel, Wasp and Hammer have separate models, sights, firing sounds, recoil and reload motions. The bolt, casing, support hand and magazine animate independently. The sight has no digital zoom.
 
 Grant camera permission on launch to enter Live Range. Aim at a red or blue object and hold FIRE. The counter shows hits and shots. Tap **1v1 Duel** for Wi-Fi play or **Drones** for the camera campaign. Tap × for the hangar. If access was denied, enable Camera in Android app settings and tap Open Camera. The training yard is optional in mission settings.
 
@@ -30,9 +32,9 @@ From this directory use JDK 21, Android SDK platform 36, build tools 36.0.0 and 
 
 ## Renderer
 
-The 42,824-triangle carbine uses a four-material texture atlas for steel, leather, ripstop and canvas. The flash follows the muzzle through recoil and lean. A separate short marker appears at the recorded hit point. Shirt and range hits use a small central sample from the latest preview frame. There is no world-space impact tracking.
+Each weapon uses a four-material texture atlas for steel, leather, ripstop and canvas. The flash follows the muzzle through recoil and lean. A separate short marker appears at the recorded hit point. Shirt and range hits use a small central sample from the latest preview frame. There is no world-space impact tracking.
 
-The included carbine mesh uses 11 floats per vertex for position, normal, color, animated part ID and material. Regenerate with Python and NumPy via `python3 mesh.py`. The OpenGL ES renderer runs on its own thread and only queues the newest pose. The camera, targets, transparent weapon layer and touch controls are composited on the phone.
+Each indexed mesh starts with two little-endian unsigned 32-bit counts (vertices and indices), followed by vertex data and unsigned 16-bit indices. The vertex layout uses 11 floats per vertex for position, normal, color, animated part ID and material. Regenerate with Python and NumPy via `python3 mesh.py`. The OpenGL ES renderer runs on its own thread and only queues the newest pose. The camera, targets, transparent weapon layer and touch controls are composited on the phone.
 
 ## Training yard previews
 

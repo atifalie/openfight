@@ -25,7 +25,59 @@ public class Arena extends Activity implements SensorEventListener {
   volatile Socket socket;
   volatile ServerSocket server;
   volatile long seen, frame;
-  volatile int fps;
+  volatile int fps, quality = 1, thermal, previewWidth;
+  volatile boolean saver;
+  float swayX, swayY;
+  int displayRotation;
+  PowerManager battery;
+
+  int cap() {
+    return Performance.cap(saver || battery.isPowerSaveMode(), thermal);
+  }
+
+  void heatCheck(int e) {
+    if (e != epoch || !playing) return;
+    if (Build.VERSION.SDK_INT >= 29) thermal = battery.getCurrentThermalStatus();
+    int rate = cap();
+    hud.model.setBudget(Performance.height(quality, rate == 30, thermal), rate);
+    ui.postDelayed(() -> heatCheck(e), 3000);
+  }
+
+  void graphics() {
+    page(false);
+    label("GRAPHICS", 29, Color.WHITE);
+    label(
+        "Higher settings sharpen the weapon and camera. If the camera stays below 24 FPS, preview"
+            + " resolution steps down automatically.",
+        15,
+        ice);
+    for (int i = 0; i < 4; i++) {
+      final int k = i;
+      button(
+          Performance.names[i] + "    /    " + Performance.widths[i] + " px camera target",
+          quality == k ? lime : 0xe4262929,
+          () -> {
+            quality = k;
+            prefs.edit().putInt("quality", k).apply();
+            graphics();
+          });
+    }
+    button(
+        "POWER SAVER    /    " + (saver ? "ON • 30 FPS" : "OFF • UP TO 60 FPS"),
+        0xe4262929,
+        () -> {
+          saver = !saver;
+          prefs.edit().putBoolean("saver", saver).apply();
+          graphics();
+        });
+    label(
+        "Battery saver or a warm device can limit frame rate. CAM counts preview frames. 3D counts"
+            + " presented weapon frames.",
+        14,
+        ice);
+    button("BACK", lime, this::settings);
+  }
+
   volatile boolean playing;
   HandlerThread worker;
   Handler bg;
@@ -94,7 +146,7 @@ public class Arena extends Activity implements SensorEventListener {
   boolean infinite, ar, aim, sound, musicOn, shirt;
   Battle game;
   SoundPool pool;
-  int[] sounds = new int[11];
+  int[] sounds = new int[17];
   MediaPlayer music;
 
   Bitmap read(String s) {
@@ -106,6 +158,9 @@ public class Arena extends Activity implements SensorEventListener {
   }
 
   void setup() {
+    battery = (PowerManager) getSystemService(POWER_SERVICE);
+    quality = prefs.getInt("quality", 1);
+    saver = prefs.getBoolean("saver", false);
     credits = prefs.getInt("credits", 0);
     power = prefs.getInt("power", 0);
     shield = prefs.getInt("shield", 0);
@@ -140,7 +195,8 @@ public class Arena extends Activity implements SensorEventListener {
   }
 
   void fx(int n) {
-    if (sound) pool.play(sounds[n], .77f, .77f, 1, 0, 1);
+    if (sound)
+      pool.play(sounds[n], .77f, .77f, 1, 0, n < 3 ? .965f + (float) Math.random() * .07f : 1);
   }
 
   boolean resumeRange;
@@ -296,6 +352,7 @@ public class Arena extends Activity implements SensorEventListener {
             settings();
           });
     }
+    button("GRAPHICS    /    " + Performance.names[quality], 0xe4262929, this::graphics);
     label("WORKSHOP    /    " + credits + " CR", 16, lime);
     button(
         "Damage +"
@@ -632,7 +689,8 @@ public class Arena extends Activity implements SensorEventListener {
     me = them = shots = fps = 0;
     seen = frame = last = hit = flash = stamp = remote = 0;
     start = now();
-    dx = dy = 0;
+    dx = dy = swayX = swayY = 0;
+    displayRotation = getWindowManager().getDefaultDisplay().getRotation();
     game = new Battle(infinite ? 0 : stage, mode == 1 || mode == 2 ? 0 : gun, infinite, start);
     game.power = power;
     game.shield = shield;
@@ -646,12 +704,11 @@ public class Arena extends Activity implements SensorEventListener {
     root.addView(hud.model);
     root.addView(hud);
     setContentView(root);
+    heatCheck(e);
     Sensor sensor = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
-    gyro =
-        mode == 0
-            && aim
-            && sensor != null
-            && sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
+    boolean motion =
+        sensor != null && sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
+    gyro = mode == 0 && aim && motion;
     if (mode == 0 && !ar) return;
     ui.postDelayed(
         () -> {
@@ -679,6 +736,10 @@ public class Arena extends Activity implements SensorEventListener {
   }
 
   void open(SurfaceHolder holder, int e) {
+    open(holder, e, Performance.widths[cap() == 30 ? Math.min(quality, 1) : quality], cap(), false);
+  }
+
+  void open(SurfaceHolder holder, int e, int width, int goal, boolean safe) {
     if (e != epoch) return;
     try {
       Camera.CameraInfo info = new Camera.CameraInfo();
@@ -691,13 +752,19 @@ public class Arena extends Activity implements SensorEventListener {
       Camera.Parameters p = cam.getParameters();
       Camera.Size size = null;
       for (Camera.Size z : p.getSupportedPreviewSizes())
-        if (size == null || Math.abs(z.width - 1280) < Math.abs(size.width - 1280)) size = z;
-      final int w = size.width, h = size.height;
-      p.setPreviewSize(w, h);
+        if (size == null
+            || Performance.sizeCost(z.width, z.height, width)
+                < Performance.sizeCost(size.width, size.height, width)) size = z;
+      p.setPreviewSize(size.width, size.height);
       p.setPreviewFormat(17);
-      if (p.getSupportedFocusModes().contains("continuous-video"))
-        p.setFocusMode("continuous-video");
+      List<String> focus = p.getSupportedFocusModes();
+      if (focus != null && focus.contains("continuous-video")) p.setFocusMode("continuous-video");
+      int[] rate = safe ? null : Performance.range(p.getSupportedPreviewFpsRange(), goal);
+      if (rate != null) p.setPreviewFpsRange(rate[0], rate[1]);
       cam.setParameters(p);
+      Camera.Size actual = cam.getParameters().getPreviewSize();
+      final int w = actual.width, h = actual.height;
+      previewWidth = w;
       final int rotation =
           (info.orientation - getWindowManager().getDefaultDisplay().getRotation() * 90 + 360)
               % 360;
@@ -726,16 +793,33 @@ public class Arena extends Activity implements SensorEventListener {
       cam.setPreviewCallbackWithBuffer(
           new Camera.PreviewCallback() {
             long then = now();
-            int count;
+            int count, slowSeconds;
+            boolean changing;
 
             public void onPreviewFrame(byte[] data, Camera c) {
-              if (e != epoch || data == null) return;
+              if (e != epoch || data == null || c != cam || changing) return;
               long t = now();
               count++;
               if (t - then >= 1000) {
                 fps = (int) (count * 1000L / (t - then));
                 count = 0;
                 then = t;
+                slowSeconds = fps < 24 ? slowSeconds + 1 : 0;
+                boolean hot = (thermal >= 2 || battery.isPowerSaveMode() || saver);
+                if (!safe
+                    && ((hot && goal > 30)
+                        || Performance.slow(fps, slowSeconds, w) && width > 640)) {
+                  changing = true;
+                  int next = hot && goal > 30 && slowSeconds < 3 ? Math.min(960, width) : 640;
+                  bg.post(
+                      () -> {
+                        if (e != epoch || c != cam || !holder.getSurface().isValid()) return;
+                        release();
+                        frame = seen = 0;
+                        open(holder, e, next, 30, false);
+                      });
+                  return;
+                }
               }
               if (duel)
                 seen =
@@ -750,10 +834,15 @@ public class Arena extends Activity implements SensorEventListener {
               c.addCallbackBuffer(data);
             }
           });
-      for (int i = 0; i < 2; i++) cam.addCallbackBuffer(new byte[w * h * 3 / 2]);
+      for (int i = 0; i < 3; i++) cam.addCallbackBuffer(new byte[w * h * 3 / 2]);
       cam.startPreview();
     } catch (Exception ex) {
       release();
+      if (e == epoch && holder.getSurface().isValid() && !safe) {
+        if (goal > 30) open(holder, e, Math.min(width, 960), 30, false);
+        else open(holder, e, 640, 30, true);
+        return;
+      }
       ui.post(
           () -> {
             if (e == epoch) home("Rear camera unavailable. Close other camera apps and retry.");
@@ -821,8 +910,16 @@ public class Arena extends Activity implements SensorEventListener {
     }
     if (stamp != 0) {
       float dt = Math.min(.05f, (ev.timestamp - stamp) * 1e-9f);
-      int rot = getWindowManager().getDefaultDisplay().getRotation();
+      int rot = displayRotation;
       float gx = ev.values[0], gy = ev.values[1];
+      float turning = rot == 1 ? gx : rot == 3 ? -gx : rot == 2 ? -gy : gy;
+      float lifting = rot == 1 ? -gy : rot == 3 ? gy : rot == 2 ? -gx : gx;
+      swayX += Math.min(.42f, dt * 12) * (Math.max(-1.8f, Math.min(1.8f, turning)) - swayX);
+      swayY += Math.min(.42f, dt * 12) * (Math.max(-1.8f, Math.min(1.8f, lifting)) - swayY);
+      if (!gyro) {
+        stamp = ev.timestamp;
+        return;
+      }
       dx += (rot == 1 ? gx : rot == 3 ? -gx : rot == 2 ? -gy : gy) * dt * .84f;
       dy += (rot == 1 ? -gy : rot == 3 ? gy : rot == 2 ? -gx : gx) * dt * 1.38f;
       dx = Math.max(-.6f, Math.min(.6f, dx));
@@ -850,6 +947,8 @@ public class Arena extends Activity implements SensorEventListener {
       model =
           new WeaponView(
               Arena.this,
+              game.gun,
+              quality,
               () -> {
                 if (session == epoch) home("Could not start 3D graphics. Check OpenGL ES support.");
               });
@@ -957,9 +1056,10 @@ public class Arena extends Activity implements SensorEventListener {
       float a = focus * focus * (3 - 2 * focus);
       float l = lean * (1.5f - .5f * lean * lean);
       float reload = game.reload > 0 ? 1 - game.reload * 1000 / Battle.load[game.gun] : 0;
-      if (reload >= .285f && priorReload < .285f) fx(8);
-      if (reload >= .645f && priorReload < .645f) fx(9);
-      if (reload >= .758f && priorReload < .758f) fx(10);
+      float releaseAt = game.gun == 1 ? .245f : game.gun == 2 ? .318f : .285f;
+      if (reload >= releaseAt && priorReload < releaseAt) fx(8 + 3 * game.gun);
+      if (reload >= .645f && priorReload < .645f) fx(9 + 3 * game.gun);
+      if (reload >= .758f && priorReload < .758f) fx(10 + 3 * game.gun);
       priorReload = reload;
       model.pose(
           a,
@@ -969,7 +1069,9 @@ public class Arena extends Activity implements SensorEventListener {
           Math.max(0, reload),
           game.gun == 2 ? 1.38f : game.gun == 1 ? .72f : 1,
           tx - .5f,
-          ty - .5f);
+          ty - .5f,
+          swayX,
+          swayY);
     }
 
     float ox() {
@@ -1099,7 +1201,7 @@ public class Arena extends Activity implements SensorEventListener {
         }
         if (held) fire(t);
       }
-      world.invalidate();
+      if (solo && !pause) world.invalidate();
       weapon(dt);
 
       float x = tx * w, y = ty * h;
@@ -1142,7 +1244,12 @@ public class Arena extends Activity implements SensorEventListener {
                   ? "RANGE    " + me + " / " + shots
                   : "YOU   " + me + "   :   " + them + "   RIVAL";
       small(c, title, u, top, dp(180));
-      if (live) small(c, (fps > 0 ? fps + " FPS" : "CAM"), w - dp(58), top, dp(82));
+      small(
+          c,
+          (live ? "CAM " + (t - frame < 1050 ? fps : 0) + "   " : "") + "3D " + model.presentedFps,
+          w - dp(83),
+          top,
+          dp(152));
       if (!ready) small(c, "Starting rear camera…", u, v - dp(46), dp(191));
       else if (!solo) {
         String hint =
@@ -1199,7 +1306,10 @@ public class Arena extends Activity implements SensorEventListener {
         txt(c, "RESUME", u, h * .50f, 20, lime);
         txt(c, "EXIT TO HANGAR", u, h * .72f, 17, white);
       }
-      if (playing && !pause) postInvalidateOnAnimation();
+      if (playing && !pause) {
+        if (model.limit == 30) postInvalidateDelayed(30);
+        else postInvalidateOnAnimation();
+      }
     }
 
     public boolean onTouchEvent(MotionEvent ev) {
