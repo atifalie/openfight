@@ -262,35 +262,10 @@ public class Arena extends Activity implements SensorEventListener {
     menu.setGravity(16);
     menu.setPadding(dp(24), dp(10), dp(24), dp(12));
     if (hero) {
-      scroll.setBackgroundColor(0xc2101313);
-      scroll.setLayoutParams(
-          new FrameLayout.LayoutParams(
-              Math.min(dp(358), getResources().getDisplayMetrics().widthPixels / 2),
-              -1,
-              Gravity.LEFT));
-    }
-    if (hero) {
-      TextView card = new TextView(this);
-      card.setText(
-          callsign()
-              + "    /    "
-              + titles[rank()]
-              + "\n"
-              + xp()
-              + " XP     •     VIEW CAREER   ›");
-      card.setTextSize(15);
-      card.setTextColor(lime);
-      card.setTypeface(Typeface.DEFAULT_BOLD);
-      card.setPadding(dp(17), dp(12), dp(17), dp(12));
-      card.setBackgroundColor(0xe4141718);
-      card.setOnClickListener(v -> profile());
-      FrameLayout.LayoutParams params =
-          new FrameLayout.LayoutParams(
-              Math.min(dp(292), getResources().getDisplayMetrics().widthPixels / 2 - dp(24)),
-              -2,
-              Gravity.TOP | Gravity.RIGHT);
-      params.setMargins(0, dp(14), dp(14), 0);
-      layer.addView(card, params);
+      scroll.setBackground(
+          new android.graphics.drawable.GradientDrawable(
+              android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+              new int[] {0xdb081118, 0x080d1519, 0xe3081017}));
     }
     scroll.addView(menu);
     setContentView(layer);
@@ -405,52 +380,203 @@ public class Arena extends Activity implements SensorEventListener {
         value >= goal ? lime : ice);
   }
 
+  TextView navText(String text, int size, int color, boolean bold) {
+    TextView v = new TextView(this);
+    v.setText(text);
+    v.setTextColor(color);
+    v.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+    v.setIncludeFontPadding(false);
+    v.setSingleLine();
+    v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    v.setAutoSizeTextTypeUniformWithConfiguration(dp(9), dp(size), 1, 0);
+    v.setGravity(Gravity.CENTER_VERTICAL);
+    return v;
+  }
+
+  View symbol(int id, int color) {
+    return new View(this) {
+      final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+      protected void onDraw(Canvas c) {
+        c.scale(getWidth() / 24f, getHeight() / 24f);
+        pen.setColor(color);
+        pen.setStyle(Paint.Style.STROKE);
+        pen.setStrokeWidth(1.8f);
+        pen.setStrokeCap(Paint.Cap.ROUND);
+        pen.setStrokeJoin(Paint.Join.ROUND);
+        switch (id) {
+          case 0:
+            c.drawRoundRect(2, 6, 22, 20, 3, 3, pen);
+            c.drawLines(new float[] {7, 6, 9, 3, 9, 3, 15, 3, 15, 3, 17, 6}, pen);
+            c.drawCircle(12, 13, 4, pen);
+            break;
+          case 1:
+            for (int i = 0; i < 2; i++) {
+              c.drawCircle(6 + i * 12, 8, 3, pen);
+              c.drawArc(1 + i * 12, 14, 11 + i * 12, 24, 180, 180, false, pen);
+            }
+            break;
+          case 2:
+            c.drawLines(
+                new float[] {5, 22, 5, 3, 5, 4, 20, 4, 20, 4, 16, 9, 16, 9, 20, 14, 20, 14, 5, 14},
+                pen);
+            break;
+          case 3:
+            c.drawCircle(12, 12, 8, pen);
+            c.drawCircle(12, 12, 3, pen);
+            for (int i = 0; i < 4; i++) {
+              c.drawLine(12, 1, 12, 6, pen);
+              c.rotate(90, 12, 12);
+            }
+            break;
+          case 4:
+            c.drawCircle(12, 6, 3, pen);
+            c.drawArc(6, 12, 18, 24, 180, 180, false, pen);
+            for (int i = 0; i < 2; i++) {
+              c.drawCircle(4, 9, 2, pen);
+              c.drawArc(0, 14, 8, 22, 180, 90, false, pen);
+              c.scale(-1, 1, 12, 12);
+            }
+            break;
+          case 5:
+            c.drawLines(
+                new float[] {
+                  3, 15, 8, 10, 8, 10, 16, 18, 16, 18, 21, 13, 3, 15, 3, 9, 21, 13, 21, 9, 3, 9, 8,
+                  6, 8, 6, 16, 14, 16, 14, 21, 9
+                },
+                pen);
+            break;
+          case 6:
+            c.drawRoundRect(2, 7, 22, 20, 2, 2, pen);
+            c.drawLines(
+                new float[] {
+                  8, 7, 8, 4, 8, 4, 16, 4, 16, 4, 16, 7, 2, 12, 22, 12, 9, 12, 9, 15, 15, 12, 15, 15
+                },
+                pen);
+            break;
+          case 7:
+            c.drawCircle(12, 7, 4, pen);
+            c.drawArc(4, 14, 20, 28, 180, 180, false, pen);
+            break;
+          case 8:
+            for (int i = 0; i < 3; i++) {
+              int y = 5 + i * 7, x = i == 1 ? 16 : 8;
+              c.drawLine(3, y, x - 2, y, pen);
+              c.drawLine(x + 2, y, 21, y, pen);
+              c.drawCircle(x, y, 2, pen);
+            }
+            break;
+        }
+      }
+    };
+  }
+
+  LinearLayout navItem(int icon, String title, String detail, Runnable action) {
+    boolean primary = icon == 0, tool = icon >= 6;
+    int color = primary ? ink : Color.WHITE;
+    LinearLayout item = new LinearLayout(this);
+    item.setGravity(Gravity.CENTER);
+    item.setPadding(dp(9), 0, dp(9), 0);
+    android.graphics.drawable.GradientDrawable shape =
+        new android.graphics.drawable.GradientDrawable();
+    shape.setColor(primary ? lime : tool ? 0xaa10161b : 0xe8131b21);
+    shape.setCornerRadius(dp(7));
+    shape.setStroke(Math.max(1, dp(1)), primary ? 0xffffd786 : 0x38ffffff);
+    item.setBackground(
+        new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x55ffffff), shape, null));
+    item.setOnClickListener(v -> action.run());
+    item.setFocusable(true);
+    item.setContentDescription(title + " " + detail);
+    int side = dp(tool ? 16 : 21);
+    item.addView(symbol(icon, primary ? ink : tool ? Color.WHITE : lime), side, side);
+    LinearLayout words = new LinearLayout(this);
+    words.setOrientation(1);
+    words.setPadding(dp(tool ? 6 : 10), 0, 0, 0);
+    words.addView(navText(title, tool ? 13 : 15, color, true), -1, dp(tool ? 18 : 20));
+    if (!detail.isEmpty())
+      words.addView(navText(detail, 11, primary ? 0xff493413 : 0xffc1ccd3, false), -1, dp(16));
+    item.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+    return item;
+  }
+
+  LinearLayout navRow(int height, int gap) {
+    LinearLayout row = new LinearLayout(this);
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(height));
+    lp.topMargin = dp(gap);
+    menu.addView(row, lp);
+    return row;
+  }
+
+  void column(LinearLayout row, View v) {
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+    if (row.getChildCount() > 0) lp.leftMargin = dp(9);
+    row.addView(v, lp);
+  }
+
   void home(String msg) {
     stopGame();
     mode = -1;
     page(true);
-    TextView brand = label("OPENFIGHT", 30, Color.WHITE);
-    brand.setTypeface(Typeface.create("sans-serif-black", 3));
-    brand.setGravity(17);
-    brand.setShadowLayer(9, 0, 3, ink);
-    View space = new View(this);
-    menu.addView(space, new LinearLayout.LayoutParams(-1, dp(0), 1));
-    if (!msg.isEmpty()) {
-      TextView m = label(msg, 16, Color.WHITE);
-      m.setBackgroundColor(0xdc081624);
+    int width = getResources().getDisplayMetrics().widthPixels;
+    int pad = Math.max(dp(16), (width - dp(920)) / 2);
+    menu.setPadding(pad, dp(12), pad, dp(16));
+    LinearLayout bar = navRow(46, 0);
+    TextView brand = navText("OPENFIGHT", 22, Color.WHITE, true);
+    brand.setTypeface(Typeface.create("sans-serif-black", Typeface.ITALIC));
+    brand.setLetterSpacing(.04f);
+    bar.addView(brand, new LinearLayout.LayoutParams(0, -1, 1));
+    int toolWidth = Math.min(dp(121), Math.round((width - 2 * pad) * .225f));
+    for (View tool :
+        new View[] {
+          navItem(6, "Armory", Battle.guns[gun], () -> armory(gun)),
+          navItem(7, "Career", xp() + " XP", this::profile),
+          navItem(8, "Settings", "", this::settings)
+        }) {
+      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(toolWidth, -1);
+      lp.leftMargin = dp(6);
+      bar.addView(tool, lp);
     }
-    label(
-            "SECTOR  0"
-                + (unlocked + 1)
-                + "     /     "
-                + Battle.guns[gun].toUpperCase()
-                + "     /     "
-                + prefs.getInt("total", 0)
-                + " KILLS",
-            13,
-            ice)
-        .setShadowLayer(6, 0, 1, ink);
-    button(
-        "OPEN CAMERA",
-        lime,
-        () -> {
-          aiPractice = false;
-          request(3);
-        });
-    button("ARMORY    /    " + Battle.guns[gun].toUpperCase(), 0xde191d1e, () -> armory(gun));
-    button(
-        "PRACTICE ROOM",
-        0xde191d1e,
-        () -> {
-          practiceGun = gun;
-          practiceMenu();
-        });
-    button("MULTIPLAYER    /    2v2   4v4   FFA", 0xde191d1e, this::squads);
-    button("CAMERA DUEL   /   1v1", 0xde191d1e, this::duel);
-    button("CAMPAIGN", 0xde191d1e, () -> missions(false));
-    button("SURVIVAL", 0xde191d1e, () -> missions(true));
-
-    button("SETTINGS", 0xde191d1e, this::settings);
+    menu.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
+    if (!msg.isEmpty()) {
+      TextView m = label(msg, 14, Color.WHITE);
+      m.setBackgroundColor(0xe410161b);
+      m.setGravity(17);
+    }
+    LinearLayout groups = navRow(23, 7);
+    for (String group : new String[] {"TRAINING", "LOCAL WI-FI", "SOLO MISSIONS"}) {
+      TextView heading = navText(group, 11, Color.WHITE, true);
+      heading.setLetterSpacing(.12f);
+      heading.setShadowLayer(4, 0, 1, ink);
+      column(groups, heading);
+    }
+    int h = getResources().getDisplayMetrics().heightPixels < dp(330) ? 52 : 61;
+    LinearLayout first = navRow(h, 3);
+    column(
+        first,
+        navItem(
+            0,
+            "Camera range",
+            "Aim at red or blue",
+            () -> {
+              aiPractice = false;
+              request(3);
+            }));
+    column(first, navItem(1, "1v1 duel", "Play a friend", this::duel));
+    column(first, navItem(2, "Campaign", "Clear drone sectors", () -> missions(false)));
+    LinearLayout second = navRow(h, 7);
+    column(
+        second,
+        navItem(
+            3,
+            "Practice room",
+            "Train on targets",
+            () -> {
+              practiceGun = gun;
+              practiceMenu();
+            }));
+    column(second, navItem(4, "Group match", "2v2, 4v4 or free for all", this::squads));
+    column(second, navItem(5, "Survival", "Endless drone waves", () -> missions(true)));
   }
 
   Practice practice;
@@ -509,7 +635,9 @@ public class Arena extends Activity implements SensorEventListener {
           practiceMenu();
         });
     button(
-        "AIM    /    " + (practiceGyro ? "GYROSCOPE" : "TOUCH") + "    ›",
+        practiceGyro
+            ? "GYRO    /    Tilt to aim, press Fire"
+            : "TOUCH    /    Drag to aim, press Fire",
         0xe4262929,
         () -> {
           practiceGyro = !practiceGyro;
@@ -612,17 +740,55 @@ public class Arena extends Activity implements SensorEventListener {
   }
 
   void drawControl(Canvas c, Paint paint, float x, float y, float r, String text, boolean active) {
+    boolean fire = text.equals("FIRE"),
+        scope = text.equals("AIM"),
+        left = text.equals("L"),
+        lean = left || text.equals("R");
+    int fg = faded(active ? ink : fire ? lime : Color.WHITE);
+    c.save();
+    c.translate(x, y);
+    c.scale(r / 32f, r / 32f);
     paint.setStyle(Paint.Style.FILL);
-    paint.setColor(faded(active ? 0xcef0bb59 : 0x920b0e0f));
-    c.drawCircle(x, y, r, paint);
+    paint.setColor(faded(active ? 0xf6f4bd55 : 0xae0c141b));
+    c.drawCircle(0, 0, 31, paint);
     paint.setStyle(Paint.Style.STROKE);
-    paint.setStrokeWidth(dp(1));
-    paint.setColor(faded(active ? lime : 0xc8ffffff));
-    c.drawCircle(x, y, r, paint);
+    paint.setStrokeWidth(fire ? 2.2f : 1.4f);
+    paint.setColor(faded(active || fire ? lime : 0xbad7e3e9));
+    c.drawCircle(0, 0, 30, paint);
+    paint.setStrokeWidth(2.6f);
+    paint.setColor(fg);
+    if (scope) {
+      c.save();
+      c.translate(0, -6);
+      c.drawCircle(0, 0, 11, paint);
+      for (int i = 0; i < 4; i++) {
+        c.drawLine(0, -16, 0, -6, paint);
+        c.rotate(90);
+      }
+      c.drawCircle(0, 0, 1, paint);
+      c.restore();
+    } else if (fire) {
+      c.save();
+      c.translate(0, -7);
+      c.rotate(32);
+      c.drawRoundRect(-5, -13, 5, 6, 5, 5, paint);
+      paint.setStyle(Paint.Style.FILL);
+      c.drawRect(-6, -3, 6, 9, paint);
+      c.drawRect(-6, 11, 6, 14, paint);
+      c.restore();
+    } else if (lean) {
+      c.save();
+      if (!left) c.scale(-1, 1);
+      c.drawLine(7, -17, 7, 7, paint);
+      c.drawCircle(-7, -12, 5, paint);
+      c.drawLine(-6, -6, 1, 7, paint);
+      c.drawLine(-5, -3, -14, 3, paint);
+      c.restore();
+    }
     paint.setStyle(Paint.Style.FILL);
-    paint.setTextSize(dp(14));
-    paint.setColor(faded(active ? 0xff161613 : Color.WHITE));
-    c.drawText(text, x, y + dp(5), paint);
+    paint.setTextSize(lean ? 14 : fire ? 10 : scope ? 11 : 13);
+    c.drawText(text, 0, lean ? 22 : scope || fire ? 19 : 5, paint);
+    c.restore();
   }
 
   void opacitySettings() {
@@ -1037,7 +1203,12 @@ public class Arena extends Activity implements SensorEventListener {
   }
 
   void roomUpdate(Squad.State s) {
+    Squad.State prev = board;
     board = s;
+    if (prev != null && prev.phase == Squad.LIVE && hud != null && playing) {
+      int i = s.self, delta = s.points[i] - prev.points[i];
+      if (delta > 0) hud.confirmed(delta);
+    }
     if (s.phase == Squad.WAIT) {
       page(false);
       label(
@@ -1320,8 +1491,10 @@ public class Arena extends Activity implements SensorEventListener {
                         if (mode == 1 && (v == 200 || (aiDuel && v == 201)))
                           point(false, v == 201 ? 2 : 1);
                         else if (mode == 2 && v <= 120) {
+                          int before = me, oldRival = them;
                           me = v % 11;
                           them = v / 11;
+                          duelFeedback(before, oldRival);
                           finishRound();
                         }
                       });
@@ -1371,13 +1544,21 @@ public class Arena extends Activity implements SensorEventListener {
     point(local, 1);
   }
 
+  void duelFeedback(int before, int rival) {
+    if (hud == null) return;
+    if (me > before) hud.confirmed(me - before);
+    if (them > rival) hud.taken((them - rival) * 10, (10 - them) * 10);
+  }
+
   void point(boolean local, int amount) {
+    int before = me, rival = them;
     if (!local && now() - remote < 300) return;
     if (local) me = Math.min(10, me + amount);
     else {
       them = Math.min(10, them + amount);
       remote = now();
     }
+    duelFeedback(before, rival);
     send(me * 11 + them);
     finishRound();
   }
@@ -1432,12 +1613,13 @@ public class Arena extends Activity implements SensorEventListener {
         sensor != null && sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
     gyro = mode == 0 && (practice != null ? practiceGyro : aim) && motion;
     if (practice != null && practiceGyro && !gyro)
-      Toast.makeText(this, "Gyro unavailable. Tap targets to shoot.", Toast.LENGTH_SHORT).show();
+      Toast.makeText(this, "Gyro unavailable. Drag to aim or tap a target.", Toast.LENGTH_SHORT)
+          .show();
     if (mode == 0 && !cameraView()) return;
     ui.postDelayed(
         () -> {
           if (epoch == e && playing && frame == 0)
-            home("No camera frames. Close other camera apps and tap Open Camera.");
+            home("No camera frames. Close other camera apps and tap Camera range.");
         },
         8000);
     surface
@@ -1691,6 +1873,12 @@ public class Arena extends Activity implements SensorEventListener {
         stamp = ev.timestamp;
         return;
       }
+      if (practice != null && hud != null) {
+        float gain = hud.ads ? .62f : 1f;
+        hud.movePractice(hud.tx - turning * dt * .84f * gain, hud.ty - lifting * dt * 1.38f * gain);
+        stamp = ev.timestamp;
+        return;
+      }
       dx += (rot == 1 ? gx : rot == 3 ? -gx : rot == 2 ? -gy : gy) * dt * .84f;
       dy += (rot == 1 ? -gy : rot == 3 ? gy : rot == 2 ? -gx : gx) * dt * 1.38f;
       dx = Math.max(-.6f, Math.min(.6f, dx));
@@ -1743,7 +1931,7 @@ public class Arena extends Activity implements SensorEventListener {
 
     boolean pause, held;
     float tx = .5f, ty = .5f;
-    long old, burst, damageAt, lockout;
+    long old, burst, lockout;
     float bx, by;
     String reward = "";
     final Path path = new Path();
@@ -1810,7 +1998,7 @@ public class Arena extends Activity implements SensorEventListener {
 
     void clearInput() {
       held = false;
-      finger = aimFinger = -1;
+      finger = aimFinger = dragFinger = -1;
       peek = 0;
       ads = false;
     }
@@ -1848,11 +2036,106 @@ public class Arena extends Activity implements SensorEventListener {
     }
 
     float ox() {
-      return gyro || ads ? dx : 0;
+      return practice == null && (gyro || ads) ? dx : 0;
     }
 
     float oy() {
-      return gyro || ads ? dy : 0;
+      return practice == null && (gyro || ads) ? dy : 0;
+    }
+
+    final int gold = 0xffffc04d, cyan = 0xff66e5df, coral = 0xffff7162;
+    int impactTone = 0xfffff4d4, rangePoints, dummy = 100;
+    long noticeAt = -5000, hurtAt = -5000;
+    String resultTitle = "", resultDetail = "", hurtText = "";
+
+    void notice(String title, String detail, int tone) {
+      resultTitle = title;
+      resultDetail = detail;
+      impactTone = tone;
+      noticeAt = now();
+      invalidate();
+    }
+
+    int dealtDamage, lostDamage;
+
+    boolean multiplayer() {
+      return mode == 1 || mode == 2 || mode == 4;
+    }
+
+    void taken(int damage, int hp) {
+      hurtAt = now();
+      if (multiplayer()) lostDamage = damage;
+      else hurtText = "YOU  −" + damage + " HP     /     " + hp + " LEFT";
+      invalidate();
+    }
+
+    void confirmed(int delta) {
+      dealtDamage = delta * 10;
+      noticeAt = now();
+      fx(5);
+      invalidate();
+    }
+
+    void panel(Canvas c, float left, float top, float right, float bottom, int color) {
+      fill(color);
+      c.drawRoundRect(left, top, right, bottom, dp(6), dp(6), p);
+    }
+
+    void meter(
+        Canvas c, float x, float top, float width, String name, int hp, int max, int accent) {
+      float left = x - width / 2;
+      panel(c, left, top, left + width, top + dp(39), 0xe60c1419);
+      txt(c, name + "   " + hp + " HP", x, top + dp(18), 12, white);
+      float unit = (width - dp(16)) / 10f;
+      for (int i = 0; i < 10; i++) {
+        float start = left + dp(8) + unit * i;
+        float frac = Math.min(1f, Math.max(0f, 10f * hp / max - i));
+        box(c, start, top + dp(26), start + unit - dp(1), top + dp(31), 0xff41494e);
+        if (frac > 0)
+          box(c, start, top + dp(26), start + (unit - dp(1)) * frac, top + dp(31), accent);
+      }
+    }
+
+    void damageNumber(Canvas c, int amount, float x, float y, long age, int color) {
+      if (amount <= 0 || age < 0 || age >= 750) return;
+      int alpha = Math.min(255, (int) ((750 - age) * 255 / 240));
+      y -= dp(22) * age / 750f;
+      String label = "−" + amount;
+      p.setTextSize(dp(18));
+      p.setStyle(Paint.Style.STROKE);
+      p.setStrokeWidth(dp(2));
+      p.setColor((alpha * 4 / 5) << 24);
+      c.drawText(label, x, y, p);
+      txt(c, label, x, y, 18, (alpha << 24) | (color & 0xffffff));
+    }
+
+    void feedback(Canvas c, float w, float h, long t) {
+      float u = w / 2;
+      if (multiplayer()) {
+        damageNumber(c, dealtDamage, u + dp(31), h * .5f - dp(13), t - noticeAt, white);
+        damageNumber(c, lostDamage, u, h * .72f, t - hurtAt, coral);
+        return;
+      }
+      long age = t - noticeAt;
+      if (age >= 0 && age < 1350) {
+        float f = Math.min(1, (1350 - age) / 235f);
+        float y = dp(54) + Math.max(0, 1 - age / 110f) * dp(5);
+        int a = (int) (255 * f) << 24, accent = a | (impactTone & 0xffffff);
+        panel(c, u - dp(106), y, u + dp(106), y + dp(49), ((int) (225 * f) << 24) | 0x0b1217);
+        box(c, u - dp(103), y + dp(7), u - dp(100), y + dp(42), accent);
+        txt(c, resultTitle, u, y + dp(20), 16, accent);
+        txt(c, resultDetail, u, y + dp(39), 12, a | 0xf6f7f6);
+      }
+      long elapsed = t - hurtAt;
+      if (elapsed >= 0 && elapsed < 1250) {
+        int edge = ((int) (205 * Math.max(0f, 1 - elapsed / 540f)) << 24) | 0xff4032;
+        box(c, 0, 0, w, dp(4), edge);
+        box(c, 0, 0, dp(4), h, edge);
+        box(c, w - dp(4), 0, w, h, edge);
+        float y = h - dp(85);
+        panel(c, u - dp(109), y, u + dp(109), y + dp(29), 0xea49181b);
+        txt(c, hurtText, u, y + dp(19), 13, 0xffffc4bc);
+      }
     }
 
     float impactX, impactY;
@@ -1864,7 +2147,6 @@ public class Arena extends Activity implements SensorEventListener {
     }
 
     boolean showBoard;
-    int lastZone;
 
     int zone(long t) {
       if (mode == 4) {
@@ -1911,7 +2193,7 @@ public class Arena extends Activity implements SensorEventListener {
         }
         return;
       }
-      if (mode == 4 && (board == null || board.phase != Squad.LIVE || showBoard)) return;
+      if (showBoard || (mode == 4 && (board == null || board.phase != Squad.LIVE))) return;
       if (mode != 0) {
         if (frame == 0 || t - last < (mode == 3 ? Battle.delay[gun] : 400) || t - frame > 800)
           return;
@@ -1926,14 +2208,26 @@ public class Arena extends Activity implements SensorEventListener {
         fx(report(game.gun));
         int tag = zone(t);
         if (tag != 0) {
-          lastZone = tag >= 32 ? 1 + (tag & 1) : tag;
-          markHit(t);
-          fx(5);
+
           if (mode == 4)
             squad.send(
                 board.teamAI() ? tag : board.target == Squad.BADGE ? tag - 1 : tag == 2 ? 9 : 8);
-          else if (mode == 3) me++;
-          else if (mode == 1) point(true, tag);
+          else if (mode == 3) {
+            me++;
+            markHit(t);
+            fx(5);
+            rangePoints += tag;
+            if (dummy == 0) dummy = 100;
+            int loss = Math.min(dummy, tag * 10);
+            dummy -= loss;
+            notice(
+                (aiPractice ? (tag == 2 ? "HEADSHOT" : "BODY HIT") : "HIT")
+                    + "   +"
+                    + tag
+                    + (tag == 1 ? " PT" : " PTS"),
+                "−" + loss + " HP    /    TARGET " + dummy + " HP",
+                tag == 2 ? gold : cyan);
+          } else if (mode == 1) point(true, tag);
           else send(tag == 2 ? 201 : 200);
         }
         return;
@@ -1943,13 +2237,16 @@ public class Arena extends Activity implements SensorEventListener {
       flash = t;
       shotAge = 0;
       fx(report(game.gun));
-      if (n >= 0) markHit(t);
+      if (n >= 0) {
+        markHit(t);
+        notice(
+            n > 0 ? "DESTROYED   +" + n + " PTS" : "DRONE HIT",
+            "−" + game.dealt + " HP    /    DRONE " + game.remaining + " HP",
+            n > 0 ? gold : cyan);
+      }
       if (n > 0) {
         fx(3);
-        burst = t;
-        bx = tx;
-        by = ty;
-        reward = "+" + n;
+
         credits += 10;
         prefs
             .edit()
@@ -1964,13 +2261,31 @@ public class Arena extends Activity implements SensorEventListener {
     }
 
     void control(Canvas c, String name, float x, float y, float width) {
-      box(c, x - width * .5f, y - dp(17), x + width * .5f, y + dp(17), faded(0xc2141718));
-      txt(c, name, x, y + dp(5), 13, faded(white));
+      boolean reload = name.equals("RELOAD");
+      boolean icon = name.equals("Ⅱ") || name.equals("×");
+      float half = icon ? dp(17) : width * .5f;
+      panel(c, x - half, y - dp(15), x + half, y + dp(15), faded(0xc60d151c));
+      p.setStyle(Paint.Style.STROKE);
+      p.setStrokeWidth(Math.max(1, dp(1)));
+      p.setColor(faded(0x61d7e3e9));
+      c.drawRoundRect(x - half, y - dp(15), x + half, y + dp(15), dp(6), dp(6), p);
+      if (reload) {
+        float cx = x - dp(30);
+        p.setColor(faded(lime));
+        p.setStrokeWidth(dp(2));
+        c.drawArc(cx - dp(6), y - dp(6), cx + dp(6), y + dp(6), 0, 295, false, p);
+        c.drawLine(cx + dp(4), y - dp(5), cx + dp(4), y - dp(10), p);
+        c.drawLine(cx + dp(4), y - dp(5), cx - dp(1), y - dp(5), p);
+        x += dp(9);
+      }
+      txt(c, name, x, y + dp(icon ? 6 : 4), icon ? 18 : 11, faded(white));
     }
 
     void small(Canvas c, String name, float x, float y, float width) {
-      box(c, x - width * .5f, y - dp(17), x + width * .5f, y + dp(17), 0xc2141718);
-      txt(c, name, x, y + dp(5), 13, white);
+      p.setTextSize(dp(11));
+      float half = Math.min(width, p.measureText(name) + dp(24)) * .5f;
+      panel(c, x - half, y - dp(13), x + half, y + dp(13), 0xc60d151c);
+      txt(c, name, x, y + dp(4), 11, white);
     }
 
     void drawWorld(Canvas c) {
@@ -2057,7 +2372,8 @@ public class Arena extends Activity implements SensorEventListener {
           game.tick(dt);
           if (game.health < hp) {
             fx(7);
-            damageAt = t;
+
+            taken(hp - game.health, game.health);
           }
           if (game.win || game.lost) {
             results();
@@ -2088,15 +2404,22 @@ public class Arena extends Activity implements SensorEventListener {
         }
         ball(c, x, y, dp(1), col);
       }
-      if (hit > 0 && t - hit < 168) {
-        float f = (t - hit) / 168f, hx = impactX * w, hy = impactY * h;
+      if (!multiplayer() && hit > 0 && t - hit < 310) {
+        float f = (t - hit) / 310f, hx = impactX * w, hy = impactY * h;
         int alpha = (int) (255 * (1 - f * f));
         float inner = dp(4) + dp(4) * f, outer = inner + dp(5);
         c.save();
         c.translate(hx, hy);
         for (int i = 0; i < 4; i++) {
           line(c, inner, inner, outer, outer, (alpha / 2 << 24) | 0x100e09, dp(3));
-          line(c, inner, inner, outer, outer, (alpha << 24) | 0xfff3d4, Math.max(1, dp(1)));
+          line(
+              c,
+              inner,
+              inner,
+              outer,
+              outer,
+              (alpha << 24) | (impactTone & 0xffffff),
+              Math.max(1, dp(2)));
           c.rotate(90);
         }
         c.restore();
@@ -2125,83 +2448,98 @@ public class Arena extends Activity implements SensorEventListener {
                 + "   "
                 + practice.score
                 + " PTS";
-      small(c, title, u, top, dp(180));
+      boolean match = multiplayer() && (g == null || g.phase != Squad.WARM);
+      if (match) {
+        panel(c, u - dp(21), dp(10), u + dp(21), dp(42), 0x96111619);
+        for (int i = 0; i < 3; i++) {
+          float barX = u + dp(7) * (i - 1);
+          box(c, barX - dp(2), dp(26 - i * 4), barX + dp(2), dp(34), white);
+        }
+      } else if (range) {
+        meter(c, u - dp(65), dp(8), dp(125), "TARGET", dummy, 100, coral);
+        panel(c, u + dp(1), dp(8), u + dp(126), dp(47), 0xe60c1419);
+        txt(c, rangePoints + " PTS", u + dp(63), dp(24), 14, gold);
+        txt(c, me + " / " + shots + " HITS", u + dp(63), dp(40), 11, white);
+      } else small(c, title, u, top, dp(180));
       small(
           c,
           (live ? "CAM " + (t - frame < 1050 ? fps : 0) + "   " : "") + "3D " + model.presentedFps,
           w - dp(83),
           top,
           dp(152));
-      if (!ready) small(c, "Starting rear camera…", u, v - dp(46), dp(191));
-      else if (!solo) {
-        String hint =
-            locked()
-                ? "LOCKED"
-                : range
-                    ? "Aim at red or blue"
-                    : "Target  " + (shirt ? (mode == 1 ? "BLUE" : "RED") : (mode == 1 ? "B" : "A"));
-        if (usingAI()) {
-          Detector d = detector;
-          int z = zone(t);
-          hint =
-              hit > 0 && t - hit < 320
-                  ? (lastZone == 2 ? "HEAD HIT" : "BODY HIT")
-                  : z == 2 ? "HEAD" : z == 1 ? "BODY" : d == null ? "Starting AI…" : d.hint();
-        }
-        if (g != null) {
-          if (g.teamAI()) {
-            Detector ai = detector;
-            if (g.phase == Squad.WARM) {
-              int partner = g.partner();
-              boolean done = g.ready[g.self];
-              hint =
-                  done
-                      ? "Waiting for other pairs"
-                      : ai == null || !ai.started() ? "Loading AI…" : ai.progress(t);
-              small(
-                  c,
-                  done
-                      ? "YOU   #" + (g.self + 1) + "    /    " + g.team(g.self)
-                      : "SCAN   #"
-                          + (partner + 1)
-                          + "   "
-                          + g.names[partner]
-                          + "   /   "
-                          + g.team(partner),
-                  u,
-                  dp(109),
-                  Math.min(w * .75f, dp(345)));
-            } else {
-              int code = ai == null ? 0 : ai.target(t);
-              hint =
-                  code == 1
-                      ? "TEAMMATE"
-                      : code >= 32
-                          ? ((code & 1) == 1 ? "HEAD   +2" : "BODY   +1")
-                          : ai != null && ai.zone(t) != 0 ? "Unclear • no tag" : "Center one rival";
-            }
-          } else if (g.phase == Squad.WARM) hint = "Waiting for cameras…";
-          else if (g.target == Squad.BADGE)
-            hint = locked() ? "TAG  #" + zone(t) : "Your badge  #" + (g.self + 1);
-          else if (g.target == Squad.COLOR)
-            hint = locked() ? "LOCKED" : "You are " + g.team(g.self);
-        }
-        if (g != null || !ads || locked() || usingAI())
-          small(c, hint, u, dp(68), dp(g != null && g.teamAI() ? 216 : 155));
-      } else if (practice != null)
-        small(
-            c,
-            practice.hits + " / " + practice.shots + "    •    " + practice.accuracy() + "%",
-            u,
-            dp(66),
-            dp(150));
-      else if (game.banner > 0)
-        small(
-            c,
-            game.wave % 3 == 0 ? "BOSS INBOUND" : Battle.sectors[game.level].toUpperCase(),
-            u,
-            dp(69),
-            dp(174));
+      if (!ready || (!match && t - noticeAt >= 1350)) {
+        if (!ready) small(c, "Starting rear camera…", u, v - dp(46), dp(191));
+        else if (!solo) {
+          String hint =
+              locked()
+                  ? "LOCKED"
+                  : range
+                      ? "Aim at red or blue"
+                      : "Target  "
+                          + (shirt ? (mode == 1 ? "BLUE" : "RED") : (mode == 1 ? "B" : "A"));
+          if (usingAI()) {
+            Detector d = detector;
+            int z = zone(t);
+            hint =
+                z == 2 ? "HEAD LOCK" : z == 1 ? "BODY LOCK" : d == null ? "Starting AI…" : d.hint();
+          }
+          if (g != null) {
+            if (g.teamAI()) {
+              Detector ai = detector;
+              if (g.phase == Squad.WARM) {
+                int partner = g.partner();
+                boolean done = g.ready[g.self];
+                hint =
+                    done
+                        ? "Waiting for other pairs"
+                        : ai == null || !ai.started() ? "Loading AI…" : ai.progress(t);
+                small(
+                    c,
+                    done
+                        ? "YOU   #" + (g.self + 1) + "    /    " + g.team(g.self)
+                        : "SCAN   #"
+                            + (partner + 1)
+                            + "   "
+                            + g.names[partner]
+                            + "   /   "
+                            + g.team(partner),
+                    u,
+                    dp(109),
+                    Math.min(w * .75f, dp(345)));
+              } else {
+                int code = ai == null ? 0 : ai.target(t);
+                hint =
+                    code == 1
+                        ? "TEAMMATE"
+                        : code >= 32
+                            ? ((code & 1) == 1 ? "HEAD LOCK" : "BODY LOCK")
+                            : ai != null && ai.zone(t) != 0
+                                ? "Unclear • no tag"
+                                : "Center one rival";
+              }
+            } else if (g.phase == Squad.WARM) hint = "Waiting for cameras…";
+            else if (g.target == Squad.BADGE)
+              hint = locked() ? "TAG  #" + zone(t) : "Your badge  #" + (g.self + 1);
+            else if (g.target == Squad.COLOR)
+              hint = locked() ? "LOCKED" : "You are " + g.team(g.self);
+          }
+          if (g != null || !ads || locked() || usingAI())
+            small(c, hint, u, dp(68), dp(g != null && g.teamAI() ? 216 : 155));
+        } else if (practice != null)
+          small(
+              c,
+              practice.hits + " / " + practice.shots + "    •    " + practice.accuracy() + "%",
+              u,
+              dp(56),
+              dp(150));
+        else if (game.banner > 0)
+          small(
+              c,
+              game.wave % 3 == 0 ? "BOSS INBOUND" : Battle.sectors[game.level].toUpperCase(),
+              u,
+              dp(69),
+              dp(174));
+      }
       if (range) {
         control(c, "1v1 DUEL", dp(60), bottom, dp(95));
         control(c, "DRONES", dp(163), bottom, dp(96));
@@ -2213,7 +2551,7 @@ public class Arena extends Activity implements SensorEventListener {
         control(
             c, game.emp > 0 ? "EMP  " + (int) Math.ceil(game.emp) : "EMP", dp(144), bottom, dp(80));
       }
-      float rad = Math.min(dp(39), h * .107f);
+      float rad = Math.min(dp(34), h * .098f);
       key(
           c,
           w * .902f,
@@ -2224,8 +2562,8 @@ public class Arena extends Activity implements SensorEventListener {
               : "FIRE",
           held);
       key(c, w * .098f, h * .65f, rad * .86f, "AIM", ads);
-      key(c, w * .065f, h * .405f, rad * .64f, "L", peek == -1);
-      key(c, w * .155f, h * .405f, rad * .64f, "R", peek == 1);
+      key(c, w * .065f, h * .405f, rad * .66f, "L", peek == -1);
+      key(c, w * .155f, h * .405f, rad * .66f, "R", peek == 1);
       control(
           c,
           game.reload > 0
@@ -2242,28 +2580,90 @@ public class Arena extends Activity implements SensorEventListener {
         box(
             c,
             u - dp(79),
-            bottom + dp(14),
+            bottom + dp(12),
             u - dp(79) + dp(158) * (1 - game.reload * 1000 / Battle.load[game.gun]),
-            bottom + dp(17),
+            bottom + dp(15),
             faded(lime));
       control(c, "RELOAD", w - dp(67), bottom, dp(99));
+      feedback(c, w, h, t);
       if (pause) {
         c.drawColor(0xdf101312);
         txt(c, "PAUSED", u, h * .29f, 28, white);
         txt(c, "RESUME", u, h * .50f, 20, lime);
         txt(c, "EXIT TO HANGAR", u, h * .72f, 17, white);
       }
-      if (showBoard && g != null) {
+      if (showBoard && multiplayer()) {
         c.drawColor(0xe6101314);
-        txt(c, g.title() + "    /    FIRST TO " + g.goal(), u, h * .12f, 19, lime);
-        int j = 0;
-        for (String line : g.roster().split("\n"))
-          txt(c, line, u, h * (.22f + .082f * j++), 15, white);
+        if (g == null) {
+          txt(c, "1v1 DUEL", u, h * .35f, 19, lime);
+          txt(c, "YOU   " + me + "   :   " + them + "   RIVAL", u, h * .52f, 23, white);
+        } else {
+          txt(c, g.title() + "    /    FIRST TO " + g.goal(), u, h * .12f, 19, lime);
+          int j = 0;
+          for (String line : g.roster().split("\n"))
+            txt(c, line, u, h * (.22f + .082f * j++), 15, white);
+        }
         txt(c, "TAP TO RETURN", u, h * .94f, 14, lime);
       }
-      if (playing && !pause) {
+      if ((playing || t - noticeAt < 1350 || t - hurtAt < 1250) && !pause) {
         if (model.limit == 30) postInvalidateDelayed(30);
         else postInvalidateOnAnimation();
+      }
+    }
+
+    int dragFinger = -1;
+    float dragX, dragY, fireX, fireY;
+
+    void movePractice(float x, float y) {
+      tx = Math.max(.12f, Math.min(.88f, x));
+      ty = Math.max(.15f, Math.min(.83f, y));
+      invalidate();
+    }
+
+    void dragPractice(MotionEvent event) {
+      int i = event.findPointerIndex(dragFinger);
+      if (i < 0 && held) i = event.findPointerIndex(finger);
+      if (i < 0) return;
+      boolean firing = event.getPointerId(i) == finger;
+      float x = event.getX(i), y = event.getY(i);
+      float speed = ads ? .62f : 1f;
+      movePractice(
+          tx + speed * (x - (firing ? fireX : dragX)) / getWidth(),
+          ty + speed * (y - (firing ? fireY : dragY)) / getHeight());
+      if (!firing) {
+        dragX = x;
+        dragY = y;
+      }
+      // Keep the second finger anchored while the first controls aim.
+      int j = event.findPointerIndex(finger);
+      if (j >= 0) {
+        fireX = event.getX(j);
+        fireY = event.getY(j);
+      }
+    }
+
+    void practiceDown(int id, float a, float b, float w, float h) {
+      if (Math.hypot(a - w * .902f, b - h * .704f) < Math.min(dp(52), h * .145f)) {
+        if (held) return;
+        finger = id;
+        held = true;
+        fireX = a;
+        fireY = b;
+        fire(now());
+        return;
+      }
+      if (dragFinger != -1) return;
+      dragFinger = id;
+      dragX = a;
+      dragY = b;
+      if (!gyro && !held) {
+        for (int i = 0; i < practice.count; i++) {
+          if (Math.hypot(a - practice.x[i] * w, b - practice.y[i] * h) <= practice.radius[i] * h) {
+            movePractice(a / w, b / h);
+            fire(now());
+            break;
+          }
+        }
       }
     }
 
@@ -2277,6 +2677,7 @@ public class Arena extends Activity implements SensorEventListener {
         return true;
       }
       if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
+        if (id == dragFinger || action == MotionEvent.ACTION_UP) dragFinger = -1;
         if (id == aimFinger || action == MotionEvent.ACTION_UP) {
           aimFinger = -1;
           if (holdAim) ads = false;
@@ -2286,6 +2687,10 @@ public class Arena extends Activity implements SensorEventListener {
           finger = -1;
         }
         invalidate();
+        return true;
+      }
+      if (action == MotionEvent.ACTION_MOVE && practice != null) {
+        if (!pause) dragPractice(ev);
         return true;
       }
       if (action == MotionEvent.ACTION_MOVE && held && !gyro && ads && mode == 0) {
@@ -2315,7 +2720,7 @@ public class Arena extends Activity implements SensorEventListener {
         }
         return true;
       }
-      if (mode == 4 && (showBoard || (b < dp(54) && Math.abs(a - w / 2) < dp(90)))) {
+      if (multiplayer() && (showBoard || (b < dp(54) && Math.abs(a - w / 2) < dp(40)))) {
         clearInput();
         showBoard = !showBoard;
         invalidate();
@@ -2351,11 +2756,13 @@ public class Arena extends Activity implements SensorEventListener {
         if (!gyro) {
           dx = dy = 0;
         }
-        tx = ty = .5f;
+        if (practice == null) tx = ty = .5f;
         invalidate();
         return true;
       }
-      if (b > h - dp(53)) {
+      if (b > h - dp(53)
+          && !(practice != null
+              && Math.hypot(a - w * .902f, b - h * .704f) < Math.min(dp(52), h * .145f))) {
         if (mode == 3 && a < dp(215)) {
           held = false;
           stopGame();
@@ -2394,8 +2801,11 @@ public class Arena extends Activity implements SensorEventListener {
           return true;
         }
       }
+      if (practice != null) {
+        practiceDown(id, a, b, w, h);
+        return true;
+      }
       if (held) return true;
-      if (practice != null && !gyro && !ads && a >= w * .83f) tx = ty = .5f;
       if (mode == 0 && !gyro && ads && a < w * .83f) {
         dx = .5f - a / w;
         dy = .5f - b / h;

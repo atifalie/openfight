@@ -2,6 +2,16 @@ package pk.pulsetag.ar;
 
 class Check {
   public static void main(String[] a) {
+    Battle damage = new Battle(0, 0, false, 1);
+    Battle.Bot test = damage.bots[0];
+    test.hp = test.max = 4;
+    test.x = test.y = .5f;
+    test.r = .1f;
+    if (damage.fire(.5f, .5f, .5f) != 0 || damage.dealt != 3 || damage.remaining != 1)
+      throw new AssertionError("damage");
+    damage.ready = 0;
+    if (damage.fire(.5f, .5f, .5f) != 100 || damage.dealt != 1 || damage.remaining != 0)
+      throw new AssertionError("overkill");
     int runs = 0;
     for (int l = 0; l < 5; l++)
       for (int g = 0; g < Battle.guns.length; g++)

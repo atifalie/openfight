@@ -24,6 +24,7 @@ final class Battle {
   final Bot[] bots = new Bot[6];
   final Random rng;
   int power, shield;
+  int dealt, remaining;
   int gun, level, wave, health, ammo, score, kills, combo, bestCombo, shots, hits, todo, cleared;
   float time, spawn, ready, reload, emp, pain, stun, chain, banner, slow;
   boolean win, lost, endless;
@@ -170,7 +171,9 @@ final class Battle {
       return -1;
     }
     hits++;
-    target.hp -= damage[gun] + power;
+    dealt = Math.min(target.hp, damage[gun] + power);
+    target.hp -= dealt;
+    remaining = target.hp;
     target.flash = .095f;
     if (target.hp > 0) return 0;
     kills++;
