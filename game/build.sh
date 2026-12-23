@@ -9,7 +9,7 @@ mkdir -p build/classes
 source runtime.sh
 "$b/aapt2" compile --dir res -o build/res.zip
 "$b/aapt2" link -A assets -0 ogg -I "$jar" --manifest AndroidManifest.xml -o build/base.apk build/res.zip
-javac -cp "build/ai/*" -source 8 -target 8 -bootclasspath "$jar:$b/core-lambda-stubs.jar" -d build/classes Arena.java Tag.java Battle.java WeaponView.java Performance.java Room.java Pose.java Detector.java Squad.java TeamLook.java
+javac -cp "build/ai/*" -source 8 -target 8 -bootclasspath "$jar:$b/core-lambda-stubs.jar" -d build/classes Arena.java Tag.java Battle.java WeaponView.java Performance.java Room.java Pose.java Detector.java Squad.java TeamLook.java Practice.java LanRoute.java
 "$b/d8" --lib "$jar" --min-api 26 --output build build/classes/pk/pulsetag/ar/*.class build/ai/*.jar
 cd build
 zip -q base.apk classes.dex lib/*/*.so

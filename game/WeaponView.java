@@ -16,7 +16,9 @@ import java.nio.charset.StandardCharsets;
 final class WeaponView extends TextureView implements TextureView.SurfaceTextureListener {
   private Render render;
   private final int loadout, quality;
-  private static final String[] files = {"kestrel.mesh", "wasp.mesh", "hammer.mesh"};
+  private static final String[] files = {
+    "kestrel.mesh", "wasp.mesh", "hammer.mesh", "lynx.mesh", "viper.mesh"
+  };
   volatile int heightLimit, limit = 60;
   int presentedFps;
   private int shown;

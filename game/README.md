@@ -1,12 +1,40 @@
-# OpenFight · Android playtest 0.11
+# OpenFight · Android playtest 0.15
 
 [Install the APK](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/OpenFight.apk) · [Download the optional printable badges](https://github.com/atifalie/openfight/raw/refs/heads/main/downloads/pulse-tag/Badges.html)
 
-Android 8 or later, landscape. The test APK updates OpenFight 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
+Android 8 or later, landscape. The test APK updates OpenFight 0.14, 0.13, 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2 and Pulse Tag 0.1. The original Pulse Arena project at repository root is a separate app.
+
+## Armory
+
+Tap **× → Armory**. Tap a name to see the model and stats. Tap the image to hear the shot. **Equip** saves the weapon across sessions. **Try in Range** opens Practice Room without changing your equipped weapon.
+
+| Weapon | Category | Rounds | Drone damage | Reload |
+|---|---|---:|---:|---:|
+| Kestrel | Carbine | 18 | 3 | 1.61 s |
+| Wasp | Compact SMG | 36 | 2 | 1.46 s |
+| Hammer | Heavy rifle | 6 | 10 | 1.84 s |
+| Lynx | Light pistol | 15 | 4 | 1.18 s |
+| Viper | Heavy pistol | 8 | 8 | 1.42 s |
+
+Tap once per pistol shot. Long guns support held fire. Multiplayer uses the equipped model, magazine and reload time with a shared 400 ms firing cooldown and mode-specific tag scoring. Damage values apply to drones. Use Settings to change the sight color per weapon.
+
+## Button opacity
+
+Go to **× → Settings → Button Opacity**. Drag the slider to preview controls from 10% to 100% of the original opacity. The setting saves automatically across modes. Reset to 100% restores the original appearance. The crosshair, scores and status messages stay visible.
+
+## Practice Room
+
+From Live Range, tap **× → Practice Room**. Choose a weapon and try Precision (three fixed targets), Tracking (a moving target), or the 60-second challenge. The timed target moves after a hit or a timeout. The best completed timed score stays on this device.
+
+Start in the offline Training Yard or switch to Live Camera for virtual targets over the rear-camera view. Touch mode lets you tap or drag on targets to fire. Gyroscope mode uses phone movement and the Fire button. Use Reset to restart and recenter, or Finish to see your accuracy, bullseyes and longest streak. The center scores 10, the inner ring 5 and the outer ring 2. Magazines refill automatically when empty, with unlimited reserves. No opponents, XP, credits or campaign changes.
 
 ## Multiplayer
 
-Install 0.11 on every phone and connect to the same trusted Wi-Fi. Close Live Range with **×**, then open **Multiplayer**. Choose a format and target type, tap **Host** and share the eight-digit code shown next to the host’s Wi-Fi address. Guests tap **Join with room code**. Pick a callsign in View Career before joining. The host starts the round when everyone is present. Scoring waits for all cameras.
+**Joining a room** — Both Join screens accept an eight-digit duel or group code. The code selects the correct mode. You can also type the host’s private IPv4 address directly. For a direct IP, use the corresponding Join screen and match the target setting for 1v1. Free For All uses Multiplayer. OpenFight chooses a Wi-Fi IPv4 address ahead of other interfaces and routes matching connections through the Wi-Fi network.
+
+An unsuccessful duel handshake leaves the room open for another attempt. A waiting lobby can stay in the background for up to 45 seconds while you share the code, provided Android keeps the app running. Keep both apps open during play. If the connection times out, check that the host is still waiting and both phones can talk to each other on the local network. Guest Wi-Fi isolation and VPN policies can block local connections.
+
+Install 0.15 on every phone and connect to the same trusted Wi-Fi. Close Live Range with **×**, then open **Multiplayer**. Choose a format and target type, tap **Host** and share the eight-digit code shown next to the host’s Wi-Fi address. Guests tap **Join with room code**. Pick a callsign in View Career before joining. The host starts the round when everyone is present. Scoring waits for all cameras.
 
 | Format | Players | Winning score | Targets |
 |---|---|---|---|
@@ -14,7 +42,7 @@ Install 0.11 on every phone and connect to the same trusted Wi-Fi. Close Live Ra
 | 4v4 | 8 | 40 per team | AI, team shirts or numbered badges |
 | Free For All | 2–8 | 10 individually | AI or numbered badges |
 
-**AI teams (default)** — Red and Blue are team names. Wear ordinary clothes. Choose **AI Player** and use 0.11 on every phone. After the host starts, pair up by lobby numbers (1 with 2, 3 with 4, 5 with 6, 7 with 8). Each person scans just the partner named on their screen. Center their chest, keep both shoulders and upper torso visible, tap **Scan**, and hold steady for six clear samples. Tap again if the five-second scan expires. Every player must scan within three minutes. Tap the top score to see your own slot.
+**AI teams (default)** — Red and Blue are team names. Wear ordinary clothes. Choose **AI Player** and use 0.15 on every phone. After the host starts, pair up by lobby numbers (1 with 2, 3 with 4, 5 with 6, 7 with 8). Each person scans just the partner named on their screen. Center their chest, keep both shoulders and upper torso visible, tap **Scan**, and hold steady for six clear samples. Tap again if the five-second scan expires. Every player must scan within three minutes. Tap the top score to see your own slot.
 
 MoveNet locates one person at a time. The game samples the colors of six clothing regions and shares an 18-byte summary per player with the room for this match. Camera frames stay on the device. There is no face identification. Keep only the intended participant in view. Similar outfits, shadows, different phone cameras or covered clothing can prevent tags or cause mistaken matches. The HUD shows **Teammate** or **Unclear** for blocked tags. The host rejects friendly slot IDs. In AI modes a body tag earns one point and a head tag earns two. Free For All needs no team scan.
 
@@ -28,25 +56,25 @@ Tap the top score to see the roster and tap again to return. Each personal point
 
 **AI practice** — From Live Range, tap **1v1 Duel → AI Practice**. Keep one willing participant in view, with both shoulders visible. Center the crosshair and wait for BODY or HEAD before firing. Practice counts successful tags, one per shot.
 
-**AI duel** — Use 0.11 on both phones. Tap the target selector until **AI Player** appears, then host on a trusted Wi-Fi network. Join with the host’s room code. A body tag scores one point and a head tag scores two, capped at ten. No colored shirt or badge is needed in this mode.
+**AI duel** — Use 0.15 on both phones. Tap the target selector until **AI Player** appears, then host on a trusted Wi-Fi network. Join with the host’s room code. A body tag scores one point and a head tag scores two, capped at ten. No colored shirt or badge is needed in this mode.
 
 AI estimates pose within a square centered on the crosshair. It cannot tell opponents from bystanders or images of people. Use it only in a clear, private play area. Low light, cropped shoulders, multiple people and quick turns can cause incorrect tags. Camera images stay on this device. The worker skips frames while busy and ignores results older than 210 ms. If the detector is unavailable, use shirt or badge mode.
 
-Tap **×** to leave the camera, then **View Career** at the upper right to edit your callsign, view four achievements or check the five highest solo runs on this phone. Completed solo runs earn 5 XP per drone and 50 extra for a sector victory. Completed duels earn 5 XP per tag and a 50 XP win bonus. Six ranks run from Recruit to Legend. Changing your callsign keeps your progress. In Armory, tap **Sight Color** to cycle through four colors for the selected gun.
+Tap **×** to leave the camera, then **View Career** at the upper right to edit your callsign, view four achievements or check the five highest solo runs on this phone. Completed solo runs earn 5 XP per drone and 50 extra for a sector victory. Completed duels earn 5 XP per tag and a 50 XP win bonus. Six ranks run from Recruit to Legend. Changing your callsign keeps your progress. In Settings, tap **Sight Color** to cycle through four colors for the selected gun.
 
-In landscape, tap **AIM** to toggle the sight. For press-and-hold aiming, tap **× → Armory / Settings → Aim Button** and select **Hold**. The choice persists. Use a second finger for **FIRE**. Releasing one control leaves the other active.
+In landscape, tap **AIM** to toggle the sight. For press-and-hold aiming, tap **× → Settings → Aim Button** and select **Hold**. The choice persists. Use a second finger for **FIRE**. Releasing one control leaves the other active.
 
 Tap **L** or **R** to lean the weapon, hands and optic together. Tap the active side again to center. The red dot remains aligned to the camera. Lean changes the weapon pose only. Your phone determines what the camera can see.
 
 Open **Graphics** to choose Low, Medium, High or Ultra. The HUD reports camera callbacks (CAM) and weapon frames (3D) separately. The game requests up to 60 FPS where supported. Power saver and thermal limits target 30 FPS. A sustained camera rate below 24 FPS can trigger a lower preview resolution. Actual rates depend on lighting and device support.
 
-Tap **RELOAD** or the ammo counter to change magazines. Empty magazines reload automatically. Kestrel, Wasp and Hammer have separate models, sights, firing sounds, recoil and reload motions. The bolt, casing, support hand and magazine animate independently. The sight has no digital zoom.
+Tap **RELOAD** or the ammo counter to change magazines. Empty magazines reload automatically. Kestrel, Wasp, Hammer, Lynx and Viper have separate models, sights, firing sounds, recoil and reload motions. The bolt, casing, support hand and magazine animate independently. The sight has no digital zoom.
 
 Grant camera permission on launch to enter Live Range. Aim at a red or blue object and hold FIRE. The counter shows hits and shots. Tap **1v1 Duel** for Wi-Fi play or **Drones** for the camera campaign. Tap × for the hangar. If access was denied, enable Camera in Android app settings and tap Open Camera. The training yard is optional in mission settings.
 
 - **Campaign** has five sectors. Clear two drone waves and beat the boss to advance. Later bosses move faster and call reinforcements. Finish Last Signal to complete the campaign.
 - **Survival** keeps adding waves until you run out of health. Best scores, unlocked sectors, kills, purchases and credits persist on this device. Each destroyed drone earns 10 credits. Leaving mid-round keeps kills and credits, but ends that run.
-- **Armory** has three weapons, damage and armor upgrades, touch or gyro aiming, effects and music settings. Hold a drone to track it by touch or aim the phone and hold FIRE with gyro. Tap the ammo counter to reload early. EMP freezes all enemies for 2.7 seconds and recharges in 12 seconds. The white pause control is at top left.
+- **Settings** includes damage and armor upgrades, touch or gyro aiming, effects and music settings. Hold a drone to track it by touch or aim the phone and hold FIRE with gyro. Tap the ammo counter to reload early. EMP freezes all enemies for 2.7 seconds and recharges in 12 seconds. The white pause control is at top left.
 - **View** swaps the training yard for a live rear-camera overlay. Stay in one place, clear of traffic and stairs. Gyro uses relative rotation and can drift. There is no spatial mapping, cover detection or persistent player identity tracking.
 - **Wi-Fi Duel** is a separate first-to-ten mode. Use the same version, target setting and trusted Wi-Fi network on both phones. Allow camera access. Host selects Host. Guest selects Join and enters the eight-digit room code, which sets the target mode. Alternatively, match the target setting manually and enter the host’s private IPv4 address. The code encodes the local address and mode. It is reusable and provides no authentication. No Internet server is required. For non-AI modes, wear the corresponding badge or a plain bright red shirt for the host and blue for the guest. Center the opponent’s badge or shirt and tap when green. The same weapon rules apply to both players regardless of campaign upgrades.
 
@@ -60,7 +88,7 @@ The bundled [Google MoveNet SinglePose Lightning float16 model](https://www.kagg
 
 ## Build and test
 
-From this directory use JDK 21, Android SDK platform 36, build tools 36.0.0 and zip. Set JAVA_HOME and ANDROID_HOME. Run `bash test.sh` for JVM and local TCP checks, then `bash build.sh` for `build/OpenFight.apk`. The script creates a local test keystore, excluded from Git. Locally built versions signed with another key require uninstalling the previous build, which clears local progress. For public release use a secure production signing workflow. Music and effects are included. Regenerate optionally with Python, NumPy and ffmpeg via `mkdir -p build && python3 score.py`.
+From this directory use JDK 21, Android SDK platform 36, build tools 36.0.0 and zip. Set JAVA_HOME and ANDROID_HOME. Run `bash test.sh` for JVM and local TCP checks, then `bash build.sh` for `build/OpenFight.apk`. The script creates a local test keystore, excluded from Git. Locally built versions signed with another key require uninstalling the previous build, which clears local progress. For public release use a secure production signing workflow. Music and effects are included. Regenerate optionally with Python, NumPy and ffmpeg via `mkdir -p build && python3 score.py && python3 pistols.py`.
 
 ## Renderer
 

@@ -4,7 +4,7 @@ class Check {
   public static void main(String[] a) {
     int runs = 0;
     for (int l = 0; l < 5; l++)
-      for (int g = 0; g < 3; g++)
+      for (int g = 0; g < Battle.guns.length; g++)
         for (int seed = 0; seed < 20; seed++) {
           Battle b = new Battle(l, g, false, seed);
           for (int t = 0; t < 12000 && !b.win && !b.lost; t++) {

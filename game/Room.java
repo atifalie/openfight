@@ -37,4 +37,69 @@ final class Room {
         + "."
         + (x & 255);
   }
+
+  static int rank(String n) {
+    if (n.startsWith("wlan") || n.startsWith("wlp") || n.startsWith("wifi")) return 3;
+    if (n.startsWith("ap") || n.startsWith("softap") || n.startsWith("swlan")) return 2;
+    if (n.startsWith("eth") || n.startsWith("en")) return 1;
+    return 0;
+  }
+
+  static boolean sameSubnet(byte[] a, byte[] b, int prefix) {
+    if (a.length != 4 || b.length != 4 || prefix <= 0 || prefix > 32) return false;
+    for (int i = 0; i < prefix; i++)
+      if (((a[i / 8] ^ b[i / 8]) & (128 >> (i % 8))) != 0) return false;
+    return true;
+  }
+
+  static String clean(String value) {
+    StringBuilder s = new StringBuilder();
+    for (char c : value.toCharArray()) {
+      int n = Character.digit(c, 10);
+      if (n >= 0) s.append(n);
+      else if (c == '.') s.append(c);
+      else if (!Character.isWhitespace(c) && c != '-' && !Character.isSpaceChar(c)) return "";
+    }
+    return s.toString();
+  }
+
+  static byte[] ipv4(String value) {
+    String[] parts = value.split("[.]", -1);
+    if (parts.length != 4) return null;
+    byte[] ip = new byte[4];
+    for (int i = 0; i < 4; i++) {
+      if (!parts[i].matches("[0-9]{1,3}")) return null;
+      int n = Integer.parseInt(parts[i]);
+      if (n > 255) return null;
+      ip[i] = (byte) n;
+    }
+    return code(ip, false).isEmpty() ? null : ip;
+  }
+
+  static String groupCode(byte[] ip) {
+    String code = code(ip, false, true);
+    return code.isEmpty() ? "" : Integer.toString(Integer.parseInt(code) + 20000000);
+  }
+
+  static String groupAddress(String code) {
+    if (!code.matches("[0-9]{8}")) return null;
+    String base = Integer.toString(Integer.parseInt(code) - 20000000);
+    return ai(base) ? address(base) : null;
+  }
+
+  static String error(Exception ex) {
+    if (ex instanceof java.net.BindException)
+      return "Room port busy. Close the previous room and retry.";
+    if (ex instanceof SecurityException)
+      return "Local connection blocked. Check network permissions.";
+    if (ex instanceof java.net.SocketTimeoutException)
+      return "Host timed out. Check the code and Wi-Fi client isolation.";
+    if (ex instanceof java.net.ConnectException)
+      return "Host not accepting connections. Check the room and Wi-Fi address.";
+    if (ex instanceof java.net.NoRouteToHostException)
+      return "No Wi-Fi route to host. Check Wi-Fi and VPN settings.";
+    if (ex instanceof java.net.ProtocolException)
+      return "Target modes differ. Use the host’s current room code.";
+    return "Connection lost. Check both phones are on the same Wi-Fi.";
+  }
 }

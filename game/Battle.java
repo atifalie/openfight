@@ -6,11 +6,11 @@ final class Battle {
   static final String[] sectors = {
     "Dust Point", "Iron Pass", "West Ridge", "Red Station", "Last Signal"
   };
-  static final String[] guns = {"Kestrel", "Wasp", "Hammer"};
-  static final int[] mag = {18, 36, 6},
-      delay = {172, 85, 500},
-      damage = {3, 2, 10},
-      load = {1610, 1460, 1840};
+  static final String[] guns = {"Kestrel", "Wasp", "Hammer", "Lynx", "Viper"};
+  static final int[] mag = {18, 36, 6, 15, 8},
+      delay = {172, 85, 500, 225, 395},
+      damage = {3, 2, 10, 4, 8},
+      load = {1610, 1460, 1840, 1180, 1420};
 
   static class Bot {
     int kind, hp, max;

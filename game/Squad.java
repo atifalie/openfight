@@ -216,7 +216,15 @@ final class Squad {
     drop(x);
   }
 
+  interface Route {
+    void bind(Socket socket, InetAddress address) throws IOException;
+  }
+
   void open(String ip) {
+    open(ip, (socket, address) -> {});
+  }
+
+  void open(String ip, Route route) {
     queue.scheduleAtFixedRate(
         () -> {
           if (closed) return;
@@ -265,11 +273,13 @@ final class Squad {
                     forget(x);
                     return;
                   }
-                  x.connect(new InetSocketAddress(ip, PORT), 5000);
+                  InetAddress peer = InetAddress.getByName(ip);
+                  route.bind(x, peer);
+                  x.connect(new InetSocketAddress(peer, PORT), 6500);
                   receive(x);
                 }
-              } catch (IOException ex) {
-                post(() -> error("Cannot open room. Check Wi-Fi and room code."));
+              } catch (IOException | SecurityException ex) {
+                post(() -> error(Room.error(ex)));
               }
             },
             "Squad link")
@@ -282,7 +292,10 @@ final class Squad {
       x.setSoTimeout(9000);
       DataInputStream d = new DataInputStream(new BufferedInputStream(x.getInputStream()));
       if (host) {
-        if (d.readInt() != MAGIC) throw new IOException();
+        if (d.readInt() != MAGIC) {
+          reject(x, "Different game versions. Update both phones.");
+          return;
+        }
         String name = clean(d.readUTF());
         post(() -> join(x, name));
       } else {
@@ -324,7 +337,11 @@ final class Squad {
       post(
           () -> {
             if (!host) {
-              if (s.phase != DONE) error("Host disconnected. Rejoin a new room.");
+              if (s.phase != DONE)
+                error(
+                    s.kind < 0
+                        ? "Room handshake failed. Check both phones use the same build."
+                        : "Host disconnected. Rejoin a new room.");
               return;
             }
             for (int i = 1; i < 8; i++)
